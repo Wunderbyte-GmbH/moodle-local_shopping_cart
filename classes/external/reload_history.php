@@ -126,7 +126,8 @@ class reload_history extends external_api {
             'has_historyitems' => new external_value(PARAM_BOOL, 'Has history items marker', VALUE_DEFAULT, false),
             'canpayback' => new external_value(PARAM_BOOL, 'Can pay back', VALUE_DEFAULT, false),
             'taxesenabled' => new external_value(PARAM_BOOL, 'Taxes enabled', VALUE_DEFAULT, false),
-            'currency' => new external_value(PARAM_TEXT),
+            // Not required: the history list leaves it out when no global currency is configured.
+            'currency' => new external_value(PARAM_TEXT, 'Currency', VALUE_DEFAULT, ''),
             'credit' => new external_value(PARAM_TEXT, 'Credit', VALUE_DEFAULT, ""),
             'costcentercredits' => new external_multiple_structure(
                 new external_single_structure([
