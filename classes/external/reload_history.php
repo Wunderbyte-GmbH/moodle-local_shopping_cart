@@ -116,6 +116,8 @@ class reload_history extends external_api {
             'structuredhistoryitems' => new external_multiple_structure(
                 new external_single_structure([
                     'dateinterval' => new external_value(PARAM_TEXT, 'date interval', VALUE_DEFAULT, ""),
+                    'dateintervalkey' => new external_value(PARAM_TEXT, 'date interval key', VALUE_DEFAULT, ""),
+                    'firstsection' => new external_value(PARAM_BOOL, 'Is the first section', VALUE_DEFAULT, false),
                     'sectionhistoryitems' => get_history_items::execute_returns(),
                 ]),
                 'Structured history items',
@@ -126,6 +128,8 @@ class reload_history extends external_api {
             'has_historyitems' => new external_value(PARAM_BOOL, 'Has history items marker', VALUE_DEFAULT, false),
             'canpayback' => new external_value(PARAM_BOOL, 'Can pay back', VALUE_DEFAULT, false),
             'taxesenabled' => new external_value(PARAM_BOOL, 'Taxes enabled', VALUE_DEFAULT, false),
+            'showcanceluntil' => new external_value(PARAM_BOOL, 'Show cancel until date', VALUE_DEFAULT, false),
+            'showserviceperiod' => new external_value(PARAM_BOOL, 'Show service period', VALUE_DEFAULT, false),
             // Not required: the history list leaves it out when no global currency is configured.
             'currency' => new external_value(PARAM_TEXT, 'Currency', VALUE_DEFAULT, ''),
             'credit' => new external_value(PARAM_TEXT, 'Credit', VALUE_DEFAULT, ""),

@@ -370,4 +370,54 @@ final class shopping_cart_buy_and_cancel_test extends advanced_testcase {
         );
         $this->assertSame(0, $item['round']);
     }
+
+    /**
+     * Moodle drops every value of a web service answer that is not declared. The history template on
+     * the cart page needs the details the history list adds (purchase date, partial refunds, the
+     * "show" switches and the keys of the collapsible sections), so reload_history must keep them -
+     * otherwise the cart tab shows less than My bookings, and with sections all of them share one id.
+     *
+     * @covers \local_shopping_cart\external\reload_history::execute_returns
+     * @covers \local_shopping_cart\external\get_history_items::execute_returns
+     * @runInSeparateProcess
+     * @return void
+     */
+    public function test_reload_history_keeps_the_details_of_the_history_list(): void {
+        global $DB;
+
+        $user = $this->getDataGenerator()->create_user();
+        [$price, $historyid] = $this->buy_cancellable_item($user, 1);
+
+        $accountid = $DB->get_field('payment_accounts', 'id', ['name' => 'Test 1'], MUST_EXIST);
+        set_config('accountid', $accountid, 'local_shopping_cart');
+        set_config('roundrefundamount', 1, 'local_shopping_cart');
+        set_config('schistorysections', 1, 'local_shopping_cart');
+        set_config('schistorysectionsstartingmonth', 1, 'local_shopping_cart');
+        set_config('schistorysectionsinterval', 1, 'local_shopping_cart');
+        set_config('schistoryshowcanceluntil', 1, 'local_shopping_cart');
+        set_config('schistoryshowserviceperiod', 1, 'local_shopping_cart');
+
+        // A partial refund (what releasing a single slot does) adds the refund details to the item.
+        $this->setUser($user);
+        $refund = shopping_cart::add_partial_refund('local_shopping_cart', 'main', 1, $user->id, round($price / 2, 2), 'Test');
+        $this->assertEquals(1, $refund['success'], 'Partial refund did not succeed.');
+
+        $result = external_api::clean_returnvalue(reload_history::execute_returns(), reload_history::execute(0));
+
+        $items = array_values(array_filter($result['historyitems'], fn($item) => (int)$item['id'] === $historyid));
+        $this->assertCount(1, $items, 'The purchase must be in the list.');
+        $item = $items[0];
+        $this->assertNotEmpty($item['timecreatedrendered'], 'The purchase date must not be dropped.');
+        $this->assertSame(1, $item['roundrefundamount'], 'The cancel button needs the rounding flag.');
+        $this->assertNotEmpty($item['partiallyrefunded'], 'The refunded sum must not be dropped.');
+        $this->assertCount(1, $item['partialrefunds'], 'The single refund must not be dropped.');
+
+        $this->assertTrue($result['showcanceluntil']);
+        $this->assertTrue($result['showserviceperiod']);
+
+        $this->assertNotEmpty($result['structuredhistoryitems'], 'With sections on, the items come in sections.');
+        $section = $result['structuredhistoryitems'][0];
+        $this->assertNotEmpty($section['dateintervalkey'], 'Each section needs its key, it is the id of the collapse.');
+        $this->assertTrue($section['firstsection'], 'The first section is the one open at start.');
+    }
 }
