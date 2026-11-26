@@ -81,7 +81,8 @@ final class shoppingcart_history_list_edge_cases_test extends advanced_testcase 
         $this->assertEquals(3000005, $confirmation['identifier']);
         // The identifier comes from the database and used to be handed over unchanged.
         $this->assertSame('3000005', $confirmation['identifier']);
-        $this->assertStringContainsString('id=3000005', $confirmation['cancelconfirmationurl']->out(false));
+        // Returned as a string like receipturl: the list is also returned by a web service (reload_history).
+        $this->assertStringContainsString('id=3000005', $confirmation['cancelconfirmationurl']);
     }
 
     /**

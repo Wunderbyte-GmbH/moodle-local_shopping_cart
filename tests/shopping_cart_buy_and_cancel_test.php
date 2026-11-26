@@ -17,12 +17,14 @@
 namespace local_shopping_cart;
 
 use advanced_testcase;
+use core_external\external_api;
 use core_payment\helper;
 use core_payment\helper_test;
 use local_shopping_cart\external\add_item_to_cart;
 use local_shopping_cart\external\cancel_purchase;
 use local_shopping_cart\external\confirm_cash_payment;
 use local_shopping_cart\external\get_history_item;
+use local_shopping_cart\external\reload_history;
 use local_shopping_cart\local\cartstore;
 
 /**
@@ -323,5 +325,49 @@ final class shopping_cart_buy_and_cancel_test extends advanced_testcase {
         $item = get_history_item::execute('local_shopping_cart', 'main', 1, $user->id);
         $this->assertSame(0, $item['round'], 'Round discounts is still off.');
         $this->assertSame(1, $item['roundrefundamount'], 'Round the refund amount is on, so the flag must be 1.');
+    }
+
+    /**
+     * The cart page loads the purchase history with the reload_history web service. Its answer must
+     * pass Moodle's check of the declared return structure - also with a cancelled purchase (which
+     * carries a link to its cancel confirmation) and with rounding switched off.
+     *
+     * @covers \local_shopping_cart\external\reload_history::execute
+     * @covers \local_shopping_cart\output\shoppingcart_history_list::return_list
+     * @runInSeparateProcess
+     * @return void
+     */
+    public function test_reload_history_is_valid_with_cancelled_purchase(): void {
+        global $DB;
+
+        $user = $this->getDataGenerator()->create_user();
+        [, $historyid] = $this->buy_cancellable_item($user, 1);
+
+        // The history list needs the payment account in the cart settings.
+        $accountid = $DB->get_field('payment_accounts', 'id', ['name' => 'Test 1'], MUST_EXIST);
+        set_config('accountid', $accountid, 'local_shopping_cart');
+        set_config('cancelationfee', 0, 'local_shopping_cart');
+        set_config('rounddiscounts', 0, 'local_shopping_cart');
+        set_config('roundrefundamount', 0, 'local_shopping_cart');
+
+        $this->setUser($user);
+        $cancelresult = shopping_cart::cancel_purchase(1, 'main', $user->id, 'local_shopping_cart', $historyid, 0.0);
+        $this->assertEquals(1, $cancelresult['success'], 'Self-cancellation did not succeed.');
+
+        // The web service layer runs exactly this check on the answer. It used to throw
+        // "Invalid response value detected" for a cancelled purchase and with rounding off.
+        $result = external_api::clean_returnvalue(reload_history::execute_returns(), reload_history::execute(0));
+
+        $items = array_values(array_filter($result['historyitems'], fn($item) => (int)$item['id'] === $historyid));
+        $this->assertCount(1, $items, 'The cancelled purchase must be in the list.');
+        $item = $items[0];
+
+        $this->assertTrue($item['canceled']);
+        $this->assertStringContainsString(
+            '/local/shopping_cart/receipt.php',
+            $item['cancelconfirmation']['cancelconfirmationurl'],
+            'The cancel confirmation link must be returned as a string.'
+        );
+        $this->assertSame(0, $item['round']);
     }
 }

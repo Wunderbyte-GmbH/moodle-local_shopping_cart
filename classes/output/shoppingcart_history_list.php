@@ -823,6 +823,18 @@ class shoppingcart_history_list implements renderable, templatable {
             } else {
                 $this->historyitems[$key]['receipturl'] = null;
             }
+            // The nested receipt links are moodle_url objects as well. A web service (reload_history,
+            // the lazily loaded history on the cart page) can only return strings, so convert them too.
+            if (($item['cancelconfirmation']['cancelconfirmationurl'] ?? null) instanceof moodle_url) {
+                $this->historyitems[$key]['cancelconfirmation']['cancelconfirmationurl'] =
+                    $item['cancelconfirmation']['cancelconfirmationurl']->out(false);
+            }
+            foreach ($item['installmentreceipturls'] ?? [] as $i => $installment) {
+                if (($installment['installmentreceipturl'] ?? null) instanceof moodle_url) {
+                    $this->historyitems[$key]['installmentreceipturls'][$i]['installmentreceipturl'] =
+                        $installment['installmentreceipturl']->out(false);
+                }
+            }
             $this->historyitems[$key]['gateway'] = $this->return_gatewayname($item);
         }
 
@@ -1045,8 +1057,9 @@ class shoppingcart_history_list implements renderable, templatable {
      */
     public static function add_round_config(stdClass &$item): void {
         // Always set both flags: callers like get_history_item read them, also when rounding is off.
-        $item->round = get_config('local_shopping_cart', 'rounddiscounts') == 1;
-        $item->roundrefundamount = get_config('local_shopping_cart', 'roundrefundamount') == 1;
+        // Integers, not booleans: the web services declare them as PARAM_INT, which does not accept false.
+        $item->round = (int)(get_config('local_shopping_cart', 'rounddiscounts') == 1);
+        $item->roundrefundamount = (int)(get_config('local_shopping_cart', 'roundrefundamount') == 1);
     }
 
     /**
