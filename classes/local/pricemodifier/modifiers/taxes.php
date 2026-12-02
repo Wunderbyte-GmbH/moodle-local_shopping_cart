@@ -29,6 +29,7 @@ use dml_exception;
 use coding_exception;
 use context_system;
 use local_shopping_cart\local\cartstore;
+use local_shopping_cart\local\seller_tax;
 use local_shopping_cart\local\checkout_process\items_helper\vatnumberhelper;
 use local_shopping_cart\local\pricemodifier\modifier_base;
 use local_shopping_cart\local\vatnrchecker;
@@ -107,21 +108,31 @@ abstract class taxes extends modifier_base {
 
         $cartstore = cartstore::instance($userid);
         $countrycode = $cartstore->get_countrycode();
+        // On a marketplace the seller of the cart is the seller of the sale and is taxed by its own profile (#2635).
+        $sellerprofile = $taxcategories ? seller_tax::profile_for_cart($cartstore) : null;
         foreach ($items as $key => $item) {
             if ($taxcategories) {
-                $taxpercent = $taxcategories->tax_for_category($item['taxcategory'], $countrycode);
-                if ($taxpercent >= 0) {
-                    $itemisnet = get_config('local_shopping_cart', 'itempriceisnet');
-                    $isowncountry = vatnrchecker::is_own_country($countrycode);
-                    $hasvatnumber = $cartstore->has_vatnr_data();
+                if ($sellerprofile !== null) {
+                    [$taxpercent, $zerorated] = seller_tax::rate(
+                        $sellerprofile,
+                        $item['taxcategory'] ?? null,
+                        (string)$countrycode,
+                        (bool)$cartstore->has_vatnr_data(),
+                        $taxcategories
+                    );
+                } else {
+                    $taxpercent = $taxcategories->tax_for_category($item['taxcategory'], $countrycode);
                     // A validated foreign VAT registration zero-rates the sale: EU
                     // cross-border B2B (reverse charge) and GB B2B (export, GH-199).
                     // The check-free non-European selection never reaches this branch:
                     // its tax country is the billing-address country (see
                     // cartstore::get_countrycode), so the tax matrix stays authoritative.
-                    $zerorated = $hasvatnumber && !$isowncountry
+                    $zerorated = $cartstore->has_vatnr_data() && !vatnrchecker::is_own_country((string)$countrycode)
                         && (vatnumberhelper::is_european_region($countrycode)
                             || vatnumberhelper::get_vat_region($countrycode) === 'gb');
+                }
+                if ($taxpercent >= 0) {
+                    $itemisnet = get_config('local_shopping_cart', 'itempriceisnet');
                     if ($itemisnet) {
                         $netprice = $items[$key]['price']; // Price is now considered a net price.
                         if ($zerorated) {

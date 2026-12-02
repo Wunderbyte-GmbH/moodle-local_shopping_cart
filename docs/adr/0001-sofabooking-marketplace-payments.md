@@ -259,6 +259,42 @@ As implemented (#2633):
   the option's course, its categories and the system). mod_booking passes the option's module context.
 - The booking fee is left out when `booking_fee_allowed` says so for the cart's account.
 
+As implemented (#2636): setting `disablecredits`. No code path creates credit (`add_credit` refuses positive
+amounts); cancellations, partial refunds and undelivered items fire `refund_required` and notify the site admins
+(message provider `refundrequired`) until #2637 refunds through the gateway. Old balances are hidden from customers
+and never used at checkout; cashiers still see them and can reduce them.
+
+As implemented (#2634):
+- Seller key decision (option C): seller identity, legal data and tax follow the payment account; invoice numbers
+  follow the **cost center**. On sofabooking the cost center is fixed per provider by hook `fixed_item_costcenter`
+  (applied when the item is added to the cart).
+- One gapless sequence per cost center (table `local_shopping_cart_invoiceseq`, issued under a lock; prefix from the
+  setting `invoicenumbercostcenters` = `costcenter|prefix|start`, else hook `invoice_number_sequence`, else the site
+  sequence `startinvoicenumber`). Fixes duplicates from text comparison (`INV-999` > `INV-1000`).
+- Cancellations of invoiced purchases get the next number of the same sequence (`invoicetype = cancellation`,
+  `originalidentifier`); the original invoice is never changed. Partial refunds get no number yet.
+- Hook `seller_legal_data(paymentaccountid)` fills `[[seller_name]]`, `[[seller_address]]`, `[[seller_vatid]]`,
+  `[[seller_vatnote]]`, `[[seller_logo]]`, `[[seller_color]]`, `[[platform_note]]`; `[[original_invoice_number]]`
+  on cancellation invoices.
+
+As implemented (#2638): coupons carry an owner cost center (empty = site-wide). The same code may exist once per cost
+center (checked by the form; a unique DB index on code + cost center exceeds Moodle's index length). Redemption picks
+the coupon of the cart's cost center, else the site-wide one; the cart stores the coupon id; a seller's coupon only
+discounts that seller's items. `coupons.php?contextid=` works in the provider course (hook `context_costcenter`,
+capability `editcoupons` now at course level).
+
+As implemented (#2635):
+- Hook `seller_tax_profile(paymentaccountid)`: country, VAT status (standard, small business, not registered),
+  VAT ID, legal note. Without a profile the site tax logic applies unchanged.
+- Rates stay in the existing setting `taxcategories` (one row per country, incl. CH). New settings
+  `taxcategorieslocation` and `taxcategoriesonline` set the place of supply per category: on-site courses/events are
+  always taxed in the seller's country (also B2B); online services are taxed in the EU consumer's country (OSS);
+  other services in the seller's country. Foreign EU/GB businesses with a validated VAT ID get reverse charge
+  (except on-site services). Small business / not registered: 0 %. `[[tax_note]]` prints the exemption or reverse
+  charge note. The OSS threshold (EUR 10,000) is not modelled: OSS rates apply from the first sale.
+- Stripe Tax / Avalara not used (D8): without `on_behalf_of` the platform is settlement merchant and Stripe Tax would
+  attribute sales to the platform.
+
 **Events:**
 - `checkout_completed` and `item_canceled` additionally carry `accountid`; existing fields stay unchanged.
   As implemented (#2633): `checkout_completed` carries `accountid`; `item_canceled` follows with #2637.

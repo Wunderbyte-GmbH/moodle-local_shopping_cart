@@ -742,7 +742,7 @@ $string['receipthtml:description'] = 'Sie können die folgenden Platzhalter verw
 [[price]], [[credits]], [[fee]], [[discount]], [[pos]], [[name]], [[nritems]], [[location]], [[dayofweektime]], [[originalprice]], [[outstandingprice]] zwischen [[items]] und [[/items]].
 Außerhalb von [[items]] können Sie auch [[sum]], [[semester]], [[semestername]], [[semestershort]], [[firstname]], [[lastname]], [[mail]], [[address]] (Adresse in einer Zeile, [[addressbreaks]] (Adresse mit Zeilenumbrüchen),
 [[date]], [[datetime]], [[invoice_number]] und [[order_number]] verwenden.
-Verkäufer (leer ohne Verkäuferdaten): [[seller_name]], [[seller_address]], [[seller_vatid]], [[seller_vatnote]], [[seller_logo]], [[seller_color]], [[platform_note]]; Stornorechnungen: [[original_invoice_number]].
+Verkäufer (leer ohne Verkäuferdaten): [[seller_name]], [[seller_address]], [[seller_vatid]], [[seller_vatnote]], [[seller_logo]], [[seller_color]], [[platform_note]], [[tax_note]] (Kleinunternehmer- oder Reverse-Charge-Hinweis); Stornorechnungen: [[original_invoice_number]].
 Verwenden Sie nur einfaches HTML, das von TCPDF unterstützt wird.';
 $string['receipts'] = 'Buchungsbestätigungen';
 $string['refund_required'] = 'Rückzahlung erforderlich';
@@ -850,6 +850,11 @@ $string['taxcategories'] = 'Steuerkategorien und anwendbare Steuersätze';
 $string['taxcategories_desc'] = 'Steuerkategorien und anwendbare Steuersätze (in %) pro User-Land.';
 $string['taxcategories_examples_button'] = '(Beispiele)';
 $string['taxcategories_invalid'] = 'Der eingegebene Text kann nicht als Steuerkategorien interpretiert werden!';
+$string['taxcategorieslocation'] = 'Steuerkategorien für Leistungen vor Ort';
+$string['taxcategorieslocation_desc'] = 'Kommagetrennte Steuerkategorien (z. B. <code>A,B</code>) für Kurse und Veranstaltungen vor Ort. Bei Anbietern mit eigenem Steuerprofil gilt immer der Steuersatz des Anbieterlands, auch bei Firmenkunden. Andere Websites sind nicht betroffen.';
+$string['taxcategoriesonline'] = 'Steuerkategorien für Online-Leistungen';
+$string['taxcategoriesonline_desc'] = 'Kommagetrennte Steuerkategorien (z. B. <code>E</code>) für elektronisch erbrachte Leistungen. Bei Anbietern mit eigenem Steuerprofil zahlen Privatkunden in der EU den Steuersatz ihres Landes (OSS); Firmen in einem anderen EU-Land erhalten Reverse Charge. Andere Websites sind nicht betroffen.';
+$string['taxnote:reversecharge'] = 'Übergang der Steuerschuld auf den Leistungsempfänger (Reverse Charge).';
 $string['taxsettings'] = 'Warenkorb Steuern';
 $string['termsandconditions'] = "AGBs";
 $string['termsandconditions:description'] = "Sie können hier z.B. ein PDF verlinken. Für Übersetzungen verwenden Sie die

@@ -807,7 +807,7 @@ $string['receipthtml:description'] = 'You can use the following placeholders:
 [[price]], [[credits]], [[fee]], [[discount]], [[pos]], [[name]], [[nritems]], [[location]], [[dayofweektime]], [[originalprice]], [[outstandingprice]] between [[items]] and [[/items]].
 Before and afterwards you can also use [[sum]], [[semester]], [[semestername]], [[semestershort]], [[firstname]], [[lastname]], [[mail]], [[address]] (address in one line), [[addressbreaks]] (address in multiple lines)
 [[date]], [[datetime]], [[invoice_number]] and [[order_number]] (outside of [[items]] tag).
-Seller of the sale (empty without seller data): [[seller_name]], [[seller_address]], [[seller_vatid]], [[seller_vatnote]], [[seller_logo]], [[seller_color]], [[platform_note]]; cancellation invoices: [[original_invoice_number]].
+Seller of the sale (empty without seller data): [[seller_name]], [[seller_address]], [[seller_vatid]], [[seller_vatnote]], [[seller_logo]], [[seller_color]], [[platform_note]], [[tax_note]] (small business or reverse charge note); cancellation invoices: [[original_invoice_number]].
 Only use basic HTML supported by TCPDF';
 $string['receipts'] = 'Receipts';
 $string['refund_required'] = 'Refund required';
@@ -914,6 +914,11 @@ $string['taxcategories'] = 'Tax categories and their tax percentage';
 $string['taxcategories_desc'] = 'Tax categories per user-country and their tax percentage.';
 $string['taxcategories_examples_button'] = '(Examples)';
 $string['taxcategories_invalid'] = 'The given tax categories can not be parsed!';
+$string['taxcategorieslocation'] = 'Tax categories of services on site';
+$string['taxcategorieslocation_desc'] = 'Comma separated tax categories (e.g. <code>A,B</code>) of courses and events taking place on site. For sellers with an own tax profile they are always taxed with the rate of the seller country, also for businesses. Other sites are not affected.';
+$string['taxcategoriesonline'] = 'Tax categories of online services';
+$string['taxcategoriesonline_desc'] = 'Comma separated tax categories (e.g. <code>E</code>) of electronically supplied services. For sellers with an own tax profile, consumers in the EU pay the rate of their country (OSS); businesses in another EU country get reverse charge. Other sites are not affected.';
+$string['taxnote:reversecharge'] = 'Reverse charge: the VAT is owed by the recipient of the service.';
 $string['taxsettings'] = 'Shopping Cart Taxes';
 $string['termsandconditions'] = "Terms & Conditions";
 $string['termsandconditions:description'] = "You can link to your PDF. For localization of this field, use

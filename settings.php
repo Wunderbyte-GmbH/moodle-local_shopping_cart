@@ -871,6 +871,26 @@ if ($hassiteconfig) {
                 '1'
             )
         );
+
+        // Place of supply per tax category, used for sellers with an own tax profile (#2635).
+        $taxsettings->add(
+            new admin_setting_configtext(
+                'local_shopping_cart/taxcategorieslocation',
+                new lang_string('taxcategorieslocation', 'local_shopping_cart'),
+                new lang_string('taxcategorieslocation_desc', 'local_shopping_cart'),
+                '',
+                PARAM_TEXT
+            )
+        );
+        $taxsettings->add(
+            new admin_setting_configtext(
+                'local_shopping_cart/taxcategoriesonline',
+                new lang_string('taxcategoriesonline', 'local_shopping_cart'),
+                new lang_string('taxcategoriesonline_desc', 'local_shopping_cart'),
+                '',
+                PARAM_TEXT
+            )
+        );
     }
     $ADMIN->add('local_shopping_cart', $taxsettings);
 
