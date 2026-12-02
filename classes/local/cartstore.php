@@ -111,6 +111,10 @@ class cartstore {
         // When we add the first item, we need to reset credit...
         // ... because we can only use the one from the correct cost center.
         [$credit, $currency] = shopping_cart_credits::get_balance($this->userid, $data['costcenter']);
+        if (shopping_cart_credits::credits_disabled()) {
+            // Old balances are not shown in the cart while credits are disabled (#2636).
+            $credit = 0;
+        }
         $data['credit'] = $credit;
         $data['remainingcredit'] = $credit;
         $data['currency'] = $currency;
@@ -536,6 +540,10 @@ class cartstore {
 
         $data = $this->get_cache();
 
+        if (shopping_cart_credits::credits_disabled()) {
+            // Old balances are not shown in the cart while credits are disabled (#2636).
+            $newbalance = 0;
+        }
         $data['credit'] = round($newbalance, 2);
         $data['remainingcredit'] = round($newbalance, 2);
         $data['currency'] = $currency;
@@ -966,6 +974,10 @@ class cartstore {
                 $usecredit = 1;
 
                 [$credit, $currency] = shopping_cart_credits::get_balance($this->userid);
+                if (shopping_cart_credits::credits_disabled()) {
+                    // Old balances are not shown in the cart while credits are disabled (#2636).
+                    $credit = 0;
+                }
 
                 $cachedata = [
                     'userid' => $this->userid,

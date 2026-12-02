@@ -463,6 +463,13 @@ class shoppingcart_history_list implements renderable, templatable {
         }
 
         $this->costcentercredits = shopping_cart_credits::get_balance_for_all_costcenters($userid);
+        if (
+            shopping_cart_credits::credits_disabled()
+            && !has_capability('local/shopping_cart:cashier', \context_system::instance())
+        ) {
+            // While credits are disabled only cashiers see old balances (#2636).
+            $this->costcentercredits = [];
+        }
     }
 
     /**

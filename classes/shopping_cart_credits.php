@@ -39,6 +39,99 @@ use stdClass;
  */
 class shopping_cart_credits {
     /**
+     * Whether customer credits are disabled (setting disablecredits).
+     *
+     * Then no credit is created or used; money to be paid back is reported via {@see self::report_refund()}.
+     *
+     * @return bool
+     */
+    public static function credits_disabled(): bool {
+        return !empty(get_config('local_shopping_cart', 'disablecredits'));
+    }
+
+    /**
+     * Gives the amount back as credit, or reports it as refund to the admins if credits are disabled.
+     *
+     * @param int $userid User who gets the money back.
+     * @param float $amount Amount to give back.
+     * @param string $currency
+     * @param string $costcenter
+     * @param string $reason One of the refund_required::REASON_* constants.
+     * @param array $item Item data with componentname/component, area and itemid (for the report).
+     * @return float The credit actually granted (0 if credits are disabled).
+     */
+    public static function credit_or_report_refund(
+        int $userid,
+        float $amount,
+        string $currency,
+        string $costcenter,
+        string $reason,
+        array $item = []
+    ): float {
+        if ($amount <= 0) {
+            return 0.0;
+        }
+        if (self::credits_disabled()) {
+            self::report_refund($userid, $amount, $currency, $costcenter, $reason, $item);
+            return 0.0;
+        }
+        self::add_credit($userid, $amount, $currency, $costcenter);
+        return $amount;
+    }
+
+    /**
+     * Reports money that has to be paid back to a user, because credits are disabled.
+     *
+     * Triggers the event refund_required and notifies the site admins.
+     *
+     * @param int $userid
+     * @param float $amount
+     * @param string $currency
+     * @param string $costcenter
+     * @param string $reason One of the refund_required::REASON_* constants.
+     * @param array $item Item data with componentname/component, area and itemid.
+     */
+    public static function report_refund(
+        int $userid,
+        float $amount,
+        string $currency,
+        string $costcenter,
+        string $reason,
+        array $item = []
+    ): void {
+        $event = event\refund_required::create([
+            'context' => context_system::instance(),
+            'relateduserid' => $userid,
+            'other' => [
+                'amount' => round($amount, 2),
+                'currency' => $currency,
+                'costcenter' => $costcenter,
+                'reason' => $reason,
+                'component' => (string)($item['componentname'] ?? $item['component'] ?? ''),
+                'area' => (string)($item['area'] ?? ''),
+                'itemid' => (int)($item['itemid'] ?? 0),
+            ],
+        ]);
+        $event->trigger();
+
+        $text = $event->get_description();
+        foreach (get_admins() as $admin) {
+            $message = new \core\message\message();
+            $message->component = 'local_shopping_cart';
+            $message->name = 'refundrequired';
+            $message->userfrom = \core_user::get_noreply_user();
+            $message->userto = $admin;
+            $message->subject = get_string('refund_required', 'local_shopping_cart');
+            $message->fullmessage = $text;
+            $message->fullmessageformat = FORMAT_PLAIN;
+            $message->fullmessagehtml = '';
+            $message->smallmessage = $text;
+            $message->notification = 1;
+            message_send($message);
+        }
+    }
+
+    /**
      * Returns the current balance of the given user.
      *
      * @param int $userid
@@ -187,6 +280,11 @@ class shopping_cart_credits {
         }
 
         [$balance, $currency] = self::get_balance($userid, $data['costcenter']);
+        if (self::credits_disabled()) {
+            // An old balance is neither shown nor used at checkout.
+            $balance = 0;
+            $usecredit = 0;
+        }
 
         // If there is no price key, we need to calculate it from items.
         if (!isset($data['price']) && isset($data['items'])) {
@@ -276,6 +374,11 @@ class shopping_cart_credits {
     ): array {
 
         global $DB, $USER;
+
+        // With credits disabled no code path may create credit; existing balances can still be reduced.
+        if ($credit > 0 && self::credits_disabled()) {
+            throw new moodle_exception('error:creditsdisabled', 'local_shopping_cart');
+        }
 
         [$balance, $newcurrency] = self::get_balance($userid, $costcenter, false);
 
@@ -526,6 +629,9 @@ class shopping_cart_credits {
      * @return int
      */
     public static function use_credit_fallback($usecredit, int $userid): int {
+        if (self::credits_disabled()) {
+            return 0;
+        }
         // If usecredit is null, we know we got the data from history.
         // Therefore, we need to get the information from cache, if we want to use the credit.
         if ($usecredit === null) {
