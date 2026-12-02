@@ -1030,6 +1030,36 @@ function xmldb_local_shopping_cart_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026092200, 'local', 'shopping_cart');
     }
 
+    if ($oldversion < 2026120201) {
+        // Invoice numbers per cost center (#2634).
+        $table = new xmldb_table('local_shopping_cart_invoices');
+        $fields = [
+            new xmldb_field('costcenter', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'invoiceid'),
+            new xmldb_field('invoicetype', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'invoice', 'costcenter'),
+            new xmldb_field('originalidentifier', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'invoicetype'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+
+        $table = new xmldb_table('local_shopping_cart_invoiceseq');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('costcenter', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('prefix', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('nextnumber', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '1');
+        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_index('costcenter', XMLDB_INDEX_UNIQUE, ['costcenter']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // Shopping_cart savepoint reached.
+        upgrade_plugin_savepoint(true, 2026120201, 'local', 'shopping_cart');
+    }
+
     // For further information please read {@link https://docs.moodle.org/dev/Upgrade_API}.
     //
     // You will also have to create the db/install.xml file by using the XMLDB Editor.
