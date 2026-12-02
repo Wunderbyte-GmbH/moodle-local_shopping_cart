@@ -37,7 +37,8 @@ $capabilities = [
         'local/shopping_cart:editcoupons' => [
                 'riskbitmask' => RISK_PERSONAL,
                 'captype' => 'write',
-                'contextlevel' => CONTEXT_SYSTEM,
+                // Course level so sellers can manage their own coupons in their course (#2638).
+                'contextlevel' => CONTEXT_COURSE,
                 'archetypes' => [
                         'manager' => CAP_ALLOW,
                 ],

@@ -18,6 +18,7 @@ namespace local_shopping_cart\local;
 
 use core_payment\account;
 use local_shopping_cart\hook\booking_fee_allowed;
+use local_shopping_cart\hook\context_costcenter;
 use local_shopping_cart\hook\fixed_item_costcenter;
 use local_shopping_cart\hook\fixed_item_paymentaccount;
 use local_shopping_cart\hook\seller_display_name;
@@ -154,6 +155,18 @@ final class seller_account {
      */
     public static function fixed_costcenter(string $component, string $area, int $itemid): ?string {
         $hook = new fixed_item_costcenter($component, $area, $itemid);
+        \core\di::get(\core\hook\manager::class)->dispatch($hook);
+        return $hook->get_costcenter();
+    }
+
+    /**
+     * Cost center (seller) of a context, e.g. of a provider course, or null if the context has no seller.
+     *
+     * @param \context $context
+     * @return string|null
+     */
+    public static function costcenter_for_context(\context $context): ?string {
+        $hook = new context_costcenter($context);
         \core\di::get(\core\hook\manager::class)->dispatch($hook);
         return $hook->get_costcenter();
     }

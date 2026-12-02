@@ -262,12 +262,13 @@
                 <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
                 <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
                 <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+                <FIELD NAME="costcenter" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Cost center (seller) the coupon belongs to; empty = site-wide coupon"/>
             </FIELDS>
             <KEYS>
                 <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
             </KEYS>
             <INDEXES>
-                <INDEX NAME="coupon_idx" UNIQUE="true" FIELDS="coupon" COMMENT="Index for coupon"/>
+                <INDEX NAME="coupon_idx" UNIQUE="false" FIELDS="coupon" COMMENT="Lookup by code; a code is unique per cost center (checked by the coupon form)"/>
 			</INDEXES>
         </TABLE>
         <TABLE NAME="local_shopping_cart_gwwebhooks" COMMENT="Webhook endpoints the cart registered at a payment provider, one per payment account.">
