@@ -70,6 +70,16 @@ class shopping_cart_bookingfee {
             return false;
         }
 
+        // The fee is the cart's own money. If the cart's seller is paid directly (e.g. own Stripe or PayPal),
+        // the fee would reach the seller, so the seller hook can switch it off.
+        $cartuserid = $userid >= 0 ? $userid : $buyforuserid;
+        if ($cartuserid > 0) {
+            $accountid = local\cartstore::instance($cartuserid)->get_paymentaccountid();
+            if ($accountid !== null && !local\seller_account::booking_fee_allowed($accountid)) {
+                return false;
+            }
+        }
+
         // Which kind of fee?
         if (get_config('local_shopping_cart', 'bookingfeeonlyonce')) {
             // Verify if the user has already ever paid the fee.
