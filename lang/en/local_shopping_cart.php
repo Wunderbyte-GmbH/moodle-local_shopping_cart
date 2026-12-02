@@ -432,6 +432,7 @@ $string['error:gatewaymissingornotsupported'] = 'Note: Your current payment gate
 to set up a payment gateway.';
 $string['error:generalcarterror'] = 'You cannot add this item to your shopping cart because there was an error.
 Please contact an administrator.';
+$string['error:invoicenumberlocked'] = 'No invoice number could be issued, because another invoice is being numbered. Please try again.';
 $string['error:mustnotbeempty'] = 'Must not be empty.';
 $string['error:negativevaluenotallowed'] = 'Please enter a positive value.';
 $string['error:nofieldchosen'] = 'You have to choose a field.';
@@ -535,6 +536,8 @@ $string['invalidmaxnumber'] = 'The maximum number of uses must not be negative. 
 $string['invalidpercentage'] = 'Please enter a value between 0 and 100.';
 $string['invoicecreationfailed'] = 'Invoice creation failed';
 $string['invoicecreationfailed_desc'] = 'Creating, submitting or paying the invoice for the purchase with identifier {$a->identifier} of user {$a->userid} failed (invoice: {$a->invoiceid}, attempts left: {$a->attemptsleft}): {$a->error}';
+$string['invoicenumbercostcenters'] = 'Invoice number sequence per cost center';
+$string['invoicenumbercostcenters_desc'] = 'One line per cost center with its own gapless invoice numbers: <code>cost center|prefix|first number</code>, e.g. <code>Yoga Anna|YA-|1</code>. Cancellation invoices use the same sequence. Cost centers without a line use the site sequence above, unless a plugin defines one.';
 $string['invoicingplatformdescription'] = 'Select your preferred invoicing platform from the options below.';
 $string['invoicingplatformheading'] = 'Please choose your invoicing platform';
 $string['it'] = "Italy";
@@ -801,6 +804,7 @@ $string['receipthtml:description'] = 'You can use the following placeholders:
 [[price]], [[credits]], [[fee]], [[discount]], [[pos]], [[name]], [[nritems]], [[location]], [[dayofweektime]], [[originalprice]], [[outstandingprice]] between [[items]] and [[/items]].
 Before and afterwards you can also use [[sum]], [[semester]], [[semestername]], [[semestershort]], [[firstname]], [[lastname]], [[mail]], [[address]] (address in one line), [[addressbreaks]] (address in multiple lines)
 [[date]], [[datetime]], [[invoice_number]] and [[order_number]] (outside of [[items]] tag).
+Seller of the sale (empty without seller data): [[seller_name]], [[seller_address]], [[seller_vatid]], [[seller_vatnote]], [[seller_logo]], [[seller_color]], [[platform_note]]; cancellation invoices: [[original_invoice_number]].
 Only use basic HTML supported by TCPDF';
 $string['receipts'] = 'Receipts';
 $string['refund_required'] = 'Refund required';

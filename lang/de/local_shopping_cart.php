@@ -433,6 +433,7 @@ $string['error:gatewaymissingornotsupported'] = 'Sie haben entweder noch kein Za
 oder das eingerichtete Zahlungsgateway wird nicht unterstützt.';
 $string['error:generalcarterror'] = 'Sie können dieses Item aufgrund eines Fehlers nicht in den Warenkorb legen.
 Bitte wenden Sie sich an einen Administrator.';
+$string['error:invoicenumberlocked'] = 'Es konnte keine Rechnungsnummer vergeben werden, weil gerade eine andere Rechnung nummeriert wird. Bitte erneut versuchen.';
 $string['error:mustnotbeempty'] = 'Darf nicht leer sein.';
 $string['error:negativevaluenotallowed'] = 'Bitte einen positiven Wert eingeben.';
 $string['error:nofieldchosen'] = 'Sie müssen ein Feld auswählen.';
@@ -534,6 +535,8 @@ $string['invalidmaxnumber'] = 'Die maximale Anzahl an Verwendungen darf nicht ne
 $string['invalidpercentage'] = 'Bitte geben Sie einen Wert zwischen 0 und 100 ein.';
 $string['invoicecreationfailed'] = 'Rechnungserstellung fehlgeschlagen';
 $string['invoicecreationfailed_desc'] = 'Erstellen, Buchen oder Bezahlen der Rechnung für den Kauf mit Identifier {$a->identifier} von Nutzer/in {$a->userid} ist fehlgeschlagen (Rechnung: {$a->invoiceid}, verbleibende Versuche: {$a->attemptsleft}): {$a->error}';
+$string['invoicenumbercostcenters'] = 'Rechnungsnummernkreis pro Kostenstelle';
+$string['invoicenumbercostcenters_desc'] = 'Eine Zeile pro Kostenstelle mit eigenen, lückenlosen Rechnungsnummern: <code>Kostenstelle|Präfix|erste Nummer</code>, z. B. <code>Yoga Anna|YA-|1</code>. Stornorechnungen nutzen denselben Nummernkreis. Kostenstellen ohne Zeile nutzen den Nummernkreis der Website oben, außer ein Plugin legt einen fest.';
 $string['invoicingplatformdescription'] = 'Wählen Sie Ihre bevorzugte Rechnungsplattform aus den folgenden Optionen aus.';
 $string['invoicingplatformheading'] = 'Bitte wählen Sie Ihre Rechnungsplattform';
 $string['it'] = "Italien";
@@ -736,6 +739,7 @@ $string['receipthtml:description'] = 'Sie können die folgenden Platzhalter verw
 [[price]], [[credits]], [[fee]], [[discount]], [[pos]], [[name]], [[nritems]], [[location]], [[dayofweektime]], [[originalprice]], [[outstandingprice]] zwischen [[items]] und [[/items]].
 Außerhalb von [[items]] können Sie auch [[sum]], [[semester]], [[semestername]], [[semestershort]], [[firstname]], [[lastname]], [[mail]], [[address]] (Adresse in einer Zeile, [[addressbreaks]] (Adresse mit Zeilenumbrüchen),
 [[date]], [[datetime]], [[invoice_number]] und [[order_number]] verwenden.
+Verkäufer (leer ohne Verkäuferdaten): [[seller_name]], [[seller_address]], [[seller_vatid]], [[seller_vatnote]], [[seller_logo]], [[seller_color]], [[platform_note]]; Stornorechnungen: [[original_invoice_number]].
 Verwenden Sie nur einfaches HTML, das von TCPDF unterstützt wird.';
 $string['receipts'] = 'Buchungsbestätigungen';
 $string['refund_required'] = 'Rückzahlung erforderlich';

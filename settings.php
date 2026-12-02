@@ -943,6 +943,15 @@ if ($hassiteconfig) {
         PARAM_TEXT
     ));
 
+    // Own invoice number sequence per cost center (#2634).
+    $settings->add(new admin_setting_configtextarea(
+        'local_shopping_cart/invoicenumbercostcenters',
+        get_string('invoicenumbercostcenters', 'local_shopping_cart'),
+        get_string('invoicenumbercostcenters_desc', 'local_shopping_cart'),
+        '',
+        PARAM_TEXT
+    ));
+
     // Add a text field for the Base URL.
     $settings->add(new admin_setting_configtext(
         'local_shopping_cart/pathtoinvoices',

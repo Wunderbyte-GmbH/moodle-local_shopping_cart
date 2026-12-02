@@ -33,6 +33,7 @@ use html_writer;
 use local_entities\entitiesrelation_handler;
 use local_shopping_cart\addresses;
 use local_shopping_cart\invoice\invoicenumber;
+use local_shopping_cart\invoice\seller_placeholders;
 use local_shopping_cart\shopping_cart_history;
 use mod_booking\booking_option_settings;
 use moodle_exception;
@@ -432,10 +433,17 @@ class create_invoice {
         $cfghtml = str_replace("[[address]]", $address, $cfghtml);
         $cfghtml = str_replace("[[addressbreaks]]", $addressbreaks, $cfghtml);
         $cfghtml = str_replace("[[invoice_number]]", $invoicenumber ?: '', $cfghtml);
+        $cfghtml = str_replace(
+            "[[original_invoice_number]]",
+            $idcol === 'identifier' ? invoicenumber::get_original_invoicenumber($identifier) : '',
+            $cfghtml
+        );
         $cfghtml = str_replace("[[company]]", $company ?? '', $cfghtml);
         $cfghtml = str_replace("[[vat]]", format_float($vat ?? 0, 2), $cfghtml);
         $cfghtml = str_replace("[[grosstotal]]", format_float($grosstotal ?? 0, 2), $cfghtml);
         $cfghtml = str_replace("[[nettotal]]", format_float($nettotal ?? 0, 2), $cfghtml);
+        // Seller of the sale (payment account), e.g. on a marketplace (#2634).
+        $cfghtml = seller_placeholders::replace($cfghtml, $items);
 
         // We also add the possibility to use any custom user profile field as param.
         if (empty($user->profile)) {

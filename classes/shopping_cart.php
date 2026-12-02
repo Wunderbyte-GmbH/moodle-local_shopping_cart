@@ -54,6 +54,7 @@ use local_shopping_cart\interfaces\interface_transaction_complete;
 use local_shopping_cart\local\callback\service_provider as callback_service_provider;
 use local_shopping_cart\local\cart_coupon_manager;
 use local_shopping_cart\local\cartstore;
+use local_shopping_cart\invoice\invoicenumber;
 use local_shopping_cart\local\seller_account;
 use local_shopping_cart\payment\service_provider;
 use moodle_url;
@@ -128,6 +129,14 @@ class shopping_cart {
             $cartitem = component_class_callback($providerclass, 'allow_add_item_to_cart', [$area, $itemid, $userid]);
 
             $currentcostcenter = $cartitem['costcenter'] ?? '';
+            if (!empty($cartitem)) {
+                // A fixed cost center (e.g. the provider's) replaces the component's one (#2634).
+                $currentcostcenter = seller_account::fixed_costcenter(
+                    $cartitem['componentname'] ?? $component,
+                    $cartitem['area'] ?? $area,
+                    (int)($cartitem['itemid'] ?? $itemid)
+                ) ?? $currentcostcenter;
+            }
             if (!$cartstore->same_costcenter($currentcostcenter)) {
                 return [
                     'success' => LOCAL_SHOPPING_CART_CARTPARAM_COSTCENTER,
@@ -268,6 +277,12 @@ class shopping_cart {
                         && count($cartstore->get_items()) < 2
                     ) {
                         $cartstore->delete_bookingfee();
+                    }
+
+                    // A fixed cost center (e.g. the provider's) replaces the component's one (#2634).
+                    $fixedcostcenter = seller_account::fixed_costcenter($component, $area, $itemid);
+                    if ($fixedcostcenter !== null) {
+                        $cartitem->costcenter = $fixedcostcenter;
                     }
 
                     // When we add the cartitem to the cache, we receive an array.
@@ -1613,6 +1628,7 @@ class shopping_cart {
 
             // We also need to insert a record into the ledger table.
             // GH-122 - Cancellations need their own identifier, so they can have their own receipts.
+            $originalidentifier = (int)($record->identifier ?? 0);
             $record->identifier = shopping_cart_history::create_unique_cart_identifier($userid);
             // Add the prefix and annotation.
             $record->itemname = get_string('canceled', 'local_shopping_cart') . " - " . $record->itemname;
@@ -1621,6 +1637,9 @@ class shopping_cart {
             $record->fee = $cancelationfee > 0 ? $cancelationfee : 0;
             $record->schistoryid = $historyid;
             self::add_record_to_ledger_table($record);
+
+            // An invoiced purchase gets a cancellation invoice from the same sequence; the invoice stays (#2634).
+            invoicenumber::assign_cancellation((int)$record->identifier, $originalidentifier);
 
             $context = context_system::instance();
                 // Trigger item deleted event.
