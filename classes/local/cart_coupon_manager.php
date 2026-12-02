@@ -106,6 +106,7 @@ class cart_coupon_manager {
         unset($data['couponcurrency']);
         unset($data['coupondiscount']);
         unset($data['coupontype']);
+        unset($data['couponid']);
         $this->cartstore->set_cache($data);
     }
 
@@ -134,6 +135,7 @@ class cart_coupon_manager {
      * @param float $absolute
      * @param string $currency
      * @param string $coupontype
+     * @param int $couponid id of the coupon record
      * @return void
      */
     public function set_coupon_data(
@@ -141,7 +143,8 @@ class cart_coupon_manager {
         float $percent,
         float $absolute,
         string $currency,
-        string $coupontype = ''
+        string $coupontype = '',
+        int $couponid = 0
     ): void {
         $data = $this->cartstore->get_cache();
 
@@ -154,6 +157,8 @@ class cart_coupon_manager {
         $data['couponabsolute'] = $absolute;
         $data['couponcurrency'] = $currency;
         $data['coupontype'] = $coupontype;
+        // The code alone is ambiguous: several sellers can use the same code (#2638).
+        $data['couponid'] = $couponid;
         $this->cartstore->set_cache($data);
     }
 }

@@ -26,6 +26,8 @@ require_once("$CFG->libdir/formslib.php");
 use context;
 use context_system;
 use core_form\dynamic_form;
+use local_shopping_cart\local\seller_account;
+use moodle_exception;
 use moodle_url;
 
 /**
@@ -45,6 +47,11 @@ class addedit_coupon extends dynamic_form {
         // Hidden ID for editing.
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
+
+        // Context of the coupon page: system for admins, the seller's course for sellers (#2638).
+        $mform->addElement('hidden', 'contextid');
+        $mform->setType('contextid', PARAM_INT);
+        $mform->setDefault('contextid', $this->get_context_for_dynamic_submission()->id);
 
         // Coupon code.
         $mform->addElement('text', 'coupon', get_string('coupon', 'local_shopping_cart'), ['maxlength' => 255]);
@@ -165,6 +172,31 @@ class addedit_coupon extends dynamic_form {
             ]
         );
         $mform->setType('endtime', PARAM_INT);
+
+        // Admins can give a coupon to a seller; sellers' coupons always belong to themselves.
+        if ($this->seller_costcenter() === null) {
+            $mform->addElement('text', 'costcenter', get_string('couponcostcenter', 'local_shopping_cart'), ['maxlength' => 255]);
+            $mform->setType('costcenter', PARAM_TEXT);
+            $mform->addHelpButton('costcenter', 'couponcostcenter', 'local_shopping_cart');
+        }
+    }
+
+    /**
+     * Cost center of the seller managing coupons in a course, or null on the admin page.
+     *
+     * @return string|null
+     * @throws moodle_exception If the course belongs to no seller.
+     */
+    private function seller_costcenter(): ?string {
+        $context = $this->get_context_for_dynamic_submission();
+        if ($context->contextlevel == CONTEXT_SYSTEM) {
+            return null;
+        }
+        $costcenter = seller_account::costcenter_for_context($context);
+        if ($costcenter === null) {
+            throw new moodle_exception('nopermissions', 'error', '', get_string('managecoupons', 'local_shopping_cart'));
+        }
+        return $costcenter;
     }
 
     /**
@@ -180,14 +212,17 @@ class addedit_coupon extends dynamic_form {
         $errors = parent::validation($data, $files);
 
         // The code is what users type in, so it must not be empty and must be unique.
+        // A code is unique per cost center (seller); the site-wide coupons count as one cost center (#2638).
         $code = trim((string) ($data['coupon'] ?? ''));
+        $costcenter = $this->seller_costcenter() ?? trim((string) ($data['costcenter'] ?? ''));
         if ($code === '') {
             $errors['coupon'] = get_string('required');
         } else if (
             $DB->record_exists_select(
                 'local_shopping_cart_coupons',
-                $DB->sql_equal('coupon', ':coupon', false) . ' AND id <> :id',
-                ['coupon' => $code, 'id' => (int) ($data['id'] ?? 0)]
+                $DB->sql_equal('coupon', ':coupon', false) . ' AND id <> :id AND '
+                    . ($costcenter === '' ? "(costcenter IS NULL OR costcenter = '')" : 'costcenter = :costcenter'),
+                ['coupon' => $code, 'costcenter' => $costcenter, 'id' => (int) ($data['id'] ?? 0)]
             )
         ) {
             $errors['coupon'] = get_string('couponcodeexists', 'local_shopping_cart');
@@ -256,7 +291,8 @@ class addedit_coupon extends dynamic_form {
             $USER->id,
             $data->coupontype,
             (int) $data->maxnumberperuser,
-            $data->countmode
+            $data->countmode,
+            $this->seller_costcenter() ?? trim((string) ($data->costcenter ?? ''))
         );
 
         $data->reload = true;
@@ -274,6 +310,7 @@ class addedit_coupon extends dynamic_form {
         if ($id) {
             $record = $DB->get_record('local_shopping_cart_coupons', ['id' => $id], '*', MUST_EXIST);
             $record->discounttype = ($record->discountabsolute > 0) ? 'absolute' : 'percentage';
+            $record->contextid = $this->get_context_for_dynamic_submission()->id;
             $this->set_data($record);
         }
     }
@@ -282,7 +319,7 @@ class addedit_coupon extends dynamic_form {
      * Where the form submits to.
      */
     protected function get_page_url(): moodle_url {
-        return new moodle_url('/local/shopping_cart/coupons.php');
+        return new moodle_url('/local/shopping_cart/coupons.php', ['contextid' => $this->get_context_for_dynamic_submission()->id]);
     }
 
     /**
@@ -294,7 +331,8 @@ class addedit_coupon extends dynamic_form {
      * @return context
      */
     protected function get_context_for_dynamic_submission(): context {
-        return context_system::instance();
+        $contextid = (int)($this->_ajaxformdata['contextid'] ?? $this->_customdata['contextid'] ?? 0);
+        return $contextid ? context::instance_by_id($contextid) : context_system::instance();
     }
 
     /**
@@ -303,7 +341,19 @@ class addedit_coupon extends dynamic_form {
      * @return void
      */
     protected function check_access_for_dynamic_submission(): void {
+        global $DB;
+
         require_capability('local/shopping_cart:editcoupons', $this->get_context_for_dynamic_submission());
+
+        // Sellers can only edit their own coupons (#2638).
+        $sellercostcenter = $this->seller_costcenter();
+        $id = (int)($this->_ajaxformdata['id'] ?? $this->_customdata['id'] ?? 0);
+        if ($sellercostcenter !== null && $id) {
+            $owner = (string)$DB->get_field('local_shopping_cart_coupons', 'costcenter', ['id' => $id], MUST_EXIST);
+            if ($owner !== $sellercostcenter) {
+                throw new moodle_exception('nopermissions', 'error', '', get_string('managecoupons', 'local_shopping_cart'));
+            }
+        }
     }
 
     /**
@@ -317,6 +367,6 @@ class addedit_coupon extends dynamic_form {
      * @return moodle_url
      */
     protected function get_page_url_for_dynamic_submission(): moodle_url {
-        return new moodle_url("/local/shopping_cart/coupons.php");
+        return $this->get_page_url();
     }
 }

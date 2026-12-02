@@ -216,7 +216,8 @@ class coupon_affected_items extends dynamic_form {
      * @return context
      */
     public function get_context_for_dynamic_submission(): context {
-        return context_system::instance();
+        $contextid = (int)($this->_ajaxformdata['contextid'] ?? $this->_customdata['contextid'] ?? 0);
+        return $contextid ? context::instance_by_id($contextid) : context_system::instance();
     }
 
     /**
@@ -225,8 +226,21 @@ class coupon_affected_items extends dynamic_form {
      * @return void
      */
     public function check_access_for_dynamic_submission(): void {
+        global $DB;
+
         require_login();
-        require_capability('local/shopping_cart:editcoupons', $this->get_context_for_dynamic_submission());
+        $context = $this->get_context_for_dynamic_submission();
+        require_capability('local/shopping_cart:editcoupons', $context);
+
+        // Sellers can only look at their own coupons (#2638).
+        if ($context->contextlevel != CONTEXT_SYSTEM) {
+            $sellercostcenter = \local_shopping_cart\local\seller_account::costcenter_for_context($context);
+            $id = (int)($this->_ajaxformdata['id'] ?? $this->_customdata['id'] ?? 0);
+            $owner = $DB->get_field('local_shopping_cart_coupons', 'costcenter', ['id' => $id]);
+            if ($sellercostcenter === null || $owner === false || (string)$owner !== $sellercostcenter) {
+                throw new \moodle_exception('nopermissions', 'error', '', get_string('managecoupons', 'local_shopping_cart'));
+            }
+        }
     }
 
     /**
@@ -235,6 +249,6 @@ class coupon_affected_items extends dynamic_form {
      * @return moodle_url
      */
     public function get_page_url_for_dynamic_submission(): moodle_url {
-        return new moodle_url('/local/shopping_cart/coupons.php');
+        return new moodle_url('/local/shopping_cart/coupons.php', ['contextid' => $this->get_context_for_dynamic_submission()->id]);
     }
 }

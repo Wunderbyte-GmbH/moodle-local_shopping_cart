@@ -213,6 +213,7 @@ class coupons_table extends wunderbyte_table {
             'id' => $values->id,
             'data' => [
                 'id' => $values->id,
+                'contextid' => (int)($values->contextid ?? 0),
                 'titlestring' => 'editcoupon',
                 'bodystring' => 'editcoupon',
                 'submitbuttonstring' => 'editcoupon',
@@ -232,6 +233,7 @@ class coupons_table extends wunderbyte_table {
             'id' => $values->id,
             'data' => [
                 'id' => $values->id,
+                'contextid' => (int)($values->contextid ?? 0),
                 'titlestring' => 'showwhereactive',
                 'component' => 'local_shopping_cart',
                 'labelcolumn' => 'coupon',
