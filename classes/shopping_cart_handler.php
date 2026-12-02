@@ -199,9 +199,19 @@ class shopping_cart_handler {
         if (get_config('local_shopping_cart', 'couponenabled')) {
             global $DB;
 
-            $optincoupons = $DB->get_records_menu(
+            // In a seller's course only the seller's own and the site-wide coupons are offered (#2638).
+            $sellercostcenter = $this->context ? seller_account::costcenter_for_context($this->context) : null;
+            $couponsql = 'coupontype = :coupontype AND active = 1';
+            $couponparams = [];
+            if ($sellercostcenter !== null) {
+                $couponsql .= " AND (costcenter = :costcenter OR costcenter = '' OR costcenter IS NULL)";
+                $couponparams['costcenter'] = $sellercostcenter;
+            }
+
+            $optincoupons = $DB->get_records_select_menu(
                 'local_shopping_cart_coupons',
-                ['coupontype' => 'couponoptin', 'active' => 1],
+                $couponsql,
+                ['coupontype' => 'couponoptin'] + $couponparams,
                 '',
                 'id, coupon'
             );
@@ -213,9 +223,10 @@ class shopping_cart_handler {
                 ['multiple' => true]
             );
 
-            $optoutcoupons = $DB->get_records_menu(
+            $optoutcoupons = $DB->get_records_select_menu(
                 'local_shopping_cart_coupons',
-                ['coupontype' => 'couponoptout', 'active' => 1],
+                $couponsql,
+                ['coupontype' => 'couponoptout'] + $couponparams,
                 '',
                 'id, coupon'
             );

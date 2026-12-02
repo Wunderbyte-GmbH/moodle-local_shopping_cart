@@ -120,8 +120,12 @@ class coupon {
         try {
             $coupon = $this->get_coupon_by_code($couponcode);
         } catch (moodle_exception $e) {
-            // Invalid coupon code, nothing to do.
-            return [false, get_string('couponcouldnotbeapplied', 'local_shopping_cart', $couponcode)];
+            // Invalid coupon code, or a coupon of another seller (#2638).
+            $message = get_string('couponcouldnotbeapplied', 'local_shopping_cart', $couponcode);
+            if ($e->errorcode === 'couponnotforitems') {
+                $message .= ' ' . get_string('couponnotforitems', 'local_shopping_cart');
+            }
+            return [false, $message];
         }
 
         $message = $this->validate_coupon($coupon, $this->userid);
@@ -136,7 +140,8 @@ class coupon {
             (float) $coupon->discountpercentage,
             (float) $coupon->discountabsolute,
             (string) $coupon->currency,
-            (string) ($coupon->coupontype ?? '')
+            (string) ($coupon->coupontype ?? ''),
+            (int) $coupon->id
         );
 
         $message = get_string('couponappliedsuccessfully', 'local_shopping_cart', $couponcode);
@@ -154,13 +159,50 @@ class coupon {
     private function get_coupon_by_code(string $couponcode): stdClass {
         global $DB;
 
-        $coupon = $DB->get_record('local_shopping_cart_coupons', ['coupon' => $couponcode], '*', IGNORE_MISSING);
-
-        if (!$coupon) {
+        // The same code can exist once per cost center (seller) and once site-wide (#2638).
+        $coupons = $DB->get_records('local_shopping_cart_coupons', ['coupon' => $couponcode]);
+        if (!$coupons) {
             throw new moodle_exception('invalidcouponcode', 'local_shopping_cart');
         }
 
-        return $coupon;
+        // A coupon of the cart's seller wins over a site-wide one.
+        $costcenters = self::costcenters_in_cart(cartstore::instance((int)$this->userid)->get_items());
+        $sitewide = null;
+        foreach ($coupons as $coupon) {
+            $owner = (string)($coupon->costcenter ?? '');
+            if ($owner !== '' && in_array($owner, $costcenters, true)) {
+                return $coupon;
+            }
+            if ($owner === '') {
+                $sitewide = $coupon;
+            }
+        }
+        if ($sitewide) {
+            return $sitewide;
+        }
+
+        // Only coupons of other sellers have this code.
+        throw new moodle_exception('couponnotforitems', 'local_shopping_cart');
+    }
+
+    /**
+     * Cost centers of the items in a cart; items the cart adds itself (fees, credits) are skipped.
+     *
+     * @param array $items Cart items.
+     * @return string[]
+     */
+    public static function costcenters_in_cart(array $items): array {
+        $costcenters = [];
+        foreach ($items as $item) {
+            if (in_array($item['area'] ?? '', ['bookingfee', 'rebookingcredit', 'rebookingfee'], true)) {
+                continue;
+            }
+            $costcenter = (string)($item['costcenter'] ?? '');
+            if ($costcenter !== '') {
+                $costcenters[$costcenter] = $costcenter;
+            }
+        }
+        return array_values($costcenters);
     }
 
     /**
@@ -271,6 +313,7 @@ class coupon {
      * @param string $coupontype
      * @param int $maxnumberperuser 0 is unlimited
      * @param string $countmode one of the COUNTMODE_* constants
+     * @param string $costcenter cost center (seller) owning the coupon, '' for a site-wide coupon
      * @return void
      *
      */
@@ -287,7 +330,8 @@ class coupon {
         int $usermodified,
         string $coupontype,
         int $maxnumberperuser = 0,
-        string $countmode = self::COUNTMODE_CHECKOUT
+        string $countmode = self::COUNTMODE_CHECKOUT,
+        string $costcenter = ''
     ): void {
         global $DB;
 
@@ -309,6 +353,7 @@ class coupon {
         $record->starttime = $starttime;
         $record->endtime = $endtime;
         $record->usermodified = $usermodified;
+        $record->costcenter = trim($costcenter);
         $record->timemodified = time();
 
         if ($id) {

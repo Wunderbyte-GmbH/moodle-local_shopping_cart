@@ -1060,6 +1060,28 @@ function xmldb_local_shopping_cart_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120201, 'local', 'shopping_cart');
     }
 
+    if ($oldversion < 2026120202) {
+        // Coupons of a seller (#2638): owner cost center, code unique per cost center.
+        $table = new xmldb_table('local_shopping_cart_coupons');
+        $field = new xmldb_field('costcenter', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'timemodified');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        // The same code may now exist once per cost center, so the code itself is no longer unique.
+        // A unique index on code + cost center would exceed Moodle's index length; the coupon form checks it.
+        $index = new xmldb_index('coupon_idx', XMLDB_INDEX_UNIQUE, ['coupon']);
+        if ($dbman->index_exists($table, $index)) {
+            $dbman->drop_index($table, $index);
+        }
+        $index = new xmldb_index('coupon_idx', XMLDB_INDEX_NOTUNIQUE, ['coupon']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        // Shopping_cart savepoint reached.
+        upgrade_plugin_savepoint(true, 2026120202, 'local', 'shopping_cart');
+    }
+
     // For further information please read {@link https://docs.moodle.org/dev/Upgrade_API}.
     //
     // You will also have to create the db/install.xml file by using the XMLDB Editor.

@@ -23,6 +23,7 @@
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use local_shopping_cart\local\seller_account;
 use local_shopping_cart\table\coupons_table;
 use local_shopping_cart\utils\wb_payment;
 
@@ -31,17 +32,30 @@ require_once(__DIR__ . '/../../config.php');
 global $DB;
 
 $download = optional_param('download', '', PARAM_ALPHA);
+// Admins manage all coupons in the system context; sellers manage their own in their course (#2638).
+$contextid = optional_param('contextid', 0, PARAM_INT);
+
+$context = $contextid ? context::instance_by_id($contextid) : context_system::instance();
+$coursecontext = $context->get_course_context(false);
 
 // No guest autologin.
-require_login(0, false);
-
-$context = context_system::instance();
+if ($coursecontext) {
+    require_login($coursecontext->instanceid, false);
+} else {
+    require_login(0, false);
+}
 $PAGE->set_context($context);
 
-$pagebaseurl = new moodle_url('/local/shopping_cart/coupons.php');
+$pagebaseurl = new moodle_url('/local/shopping_cart/coupons.php', $contextid ? ['contextid' => $context->id] : []);
 $PAGE->set_url($pagebaseurl);
 
-if (!has_capability('local/shopping_cart:editcoupons', $context)) {
+// Outside the system context only a seller's course can manage coupons, and only the seller's own.
+$sellercostcenter = $context->contextlevel == CONTEXT_SYSTEM ? null : seller_account::costcenter_for_context($context);
+
+if (
+    !has_capability('local/shopping_cart:editcoupons', $context)
+    || ($context->contextlevel != CONTEXT_SYSTEM && $sellercostcenter === null)
+) {
     echo $OUTPUT->header();
     echo $OUTPUT->heading(get_string('accessdenied', 'local_shopping_cart'), 4);
     echo get_string('nopermissiontoaccesspage', 'local_shopping_cart');
@@ -60,16 +74,20 @@ if (!wb_payment::pro_version_is_activated()) {
 
 // SQL query. The subselect will fix the "Did you remember to make the first column something...
 // ...unique in your call to get_records?" bug.
-$fields = "*";
+$fields = "*, " . (int)$context->id . " AS contextid";
 $from = "{local_shopping_cart_coupons}";
 $where = "1 = 1";
 $params = [];
+if ($sellercostcenter !== null) {
+    $where = "costcenter = :costcenter";
+    $params['costcenter'] = $sellercostcenter;
+}
 
 // Setup the table.
 // File name and sheet name.
 $fileandsheetname = "coupons";
 
-$table = new coupons_table('coupons_table');
+$table = new coupons_table('coupons_table_' . $context->id);
 
 $columns = [
     'id' => get_string('id', 'local_shopping_cart'),
@@ -82,6 +100,7 @@ $columns = [
     'countmode' => get_string('countmode', 'local_shopping_cart'),
     'active' => get_string('active', 'core'),
     'coupontype' => get_string('coupontype', 'local_shopping_cart'),
+    'costcenter' => get_string('couponcostcenter', 'local_shopping_cart'),
     'starttime' => get_string('startdate', 'local_shopping_cart'),
     'endtime' => get_string('enddate', 'local_shopping_cart'),
     'usermodified' => get_string('usermodified', 'local_shopping_cart'),
@@ -131,6 +150,7 @@ $addcouponbutton = [
             'id' => 0,
             'data' => [
                 ['key' => 'id', 'value' => 0],
+                ['key' => 'contextid', 'value' => $context->id],
                 ['key' => 'titlestring', 'value' => 'addcoupon'],
                 ['key' => 'bodystring', 'value' => 'addcoupon'],
                 ['key' => 'submitbuttonstring', 'value' => 'addcoupon'],

@@ -1218,8 +1218,18 @@ class shopping_cart {
             // Items that opted out, were not opted in or got nothing from an already used up
             // absolute coupon must not count as a coupon usage in the ledger.
             if (!empty($data['coupon']) && !empty($item['coupondiscount'])) {
-                $couponrecord = $DB->get_record('local_shopping_cart_coupons', ['coupon' => $data['coupon']], 'id');
-                $item['coupon'] = $couponrecord ? (string)$couponrecord->id : null;
+                // The cart stores the coupon id, because several sellers can use the same code (#2638).
+                if (!empty($data['couponid'])) {
+                    $item['coupon'] = (string)(int)$data['couponid'];
+                } else {
+                    $couponrecord = $DB->get_record(
+                        'local_shopping_cart_coupons',
+                        ['coupon' => $data['coupon']],
+                        'id',
+                        IGNORE_MULTIPLE
+                    );
+                    $item['coupon'] = $couponrecord ? (string)$couponrecord->id : null;
+                }
             } else {
                 $item['coupon'] = null;
             }

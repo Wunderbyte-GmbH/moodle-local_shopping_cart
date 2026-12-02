@@ -72,9 +72,16 @@ abstract class coupon extends modifier_base {
 
         $coupontype = $data['coupontype'] ?? '';
         $couponcode = $data['coupon'] ?? '';
-        $couponid = (!empty($coupontype) && !empty($couponcode))
-            ? $DB->get_field('local_shopping_cart_coupons', 'id', ['coupon' => $couponcode])
-            : null;
+        // The cart stores the coupon id, because several sellers can use the same code (#2638).
+        $couponid = !empty($data['couponid']) ? (int)$data['couponid'] : null;
+        if ($couponid === null && !empty($couponcode)) {
+            // Carts from before the coupon id was stored.
+            $couponid = $DB->get_field('local_shopping_cart_coupons', 'id', ['coupon' => $couponcode], IGNORE_MULTIPLE) ?: null;
+        }
+        // A coupon of a seller only discounts items of that seller.
+        $couponcostcenter = $couponid
+            ? (string)$DB->get_field('local_shopping_cart_coupons', 'costcenter', ['id' => $couponid])
+            : '';
 
         // Preload iteminfo for coupon type filtering.
         $iteminfos = [];
@@ -97,6 +104,10 @@ abstract class coupon extends modifier_base {
                 continue;
             }
 
+            if ($couponcostcenter !== '' && (string)($item['costcenter'] ?? '') !== $couponcostcenter) {
+                $items[$key] = $item;
+                continue;
+            }
             // Check coupon type eligibility.
             $ikey = ($item['componentname'] ?? '') . '-' . ($item['area'] ?? '') . '-' . ($item['itemid'] ?? '');
             $info = $iteminfos[$ikey] ?? null;
