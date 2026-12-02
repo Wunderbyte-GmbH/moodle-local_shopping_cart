@@ -144,12 +144,30 @@
                 <FIELD NAME="identifier" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Reference to local_shopping_cart_ledger"/>
                 <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true"  DEFAULT="0" SEQUENCE="false" COMMENT="Timestamp when the record was created"/>
                 <FIELD NAME="invoiceid" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Invoice ID from the invoicing platform"/>
+                <FIELD NAME="costcenter" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Cost center whose sequence numbered the invoice"/>
+                <FIELD NAME="invoicetype" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="invoice" SEQUENCE="false" COMMENT="invoice or cancellation"/>
+                <FIELD NAME="originalidentifier" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Cancellations: identifier of the cancelled purchase"/>
             </FIELDS>
             <KEYS>
                 <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
             </KEYS>
             <INDEXES>
                 <INDEX NAME="identifier" UNIQUE="true" FIELDS="identifier"/>
+            </INDEXES>
+        </TABLE>
+        <TABLE NAME="local_shopping_cart_invoiceseq" COMMENT="Invoice number sequences: one per cost center with own numbering, empty cost center = site sequence">
+            <FIELDS>
+                <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+                <FIELD NAME="costcenter" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Cost center, empty for the site sequence"/>
+                <FIELD NAME="prefix" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Prefix of the invoice numbers"/>
+                <FIELD NAME="nextnumber" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Next number to be issued"/>
+                <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+            </FIELDS>
+            <KEYS>
+                <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+            </KEYS>
+            <INDEXES>
+                <INDEX NAME="costcenter" UNIQUE="true" FIELDS="costcenter"/>
             </INDEXES>
         </TABLE>
         <TABLE NAME="local_shopping_cart_iteminfo" COMMENT="Plugins using the shopping cart api can include the sch handler to save information for their items, like possibility for installment payment.">

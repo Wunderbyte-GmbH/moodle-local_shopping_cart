@@ -18,6 +18,7 @@ namespace local_shopping_cart\local;
 
 use core_payment\account;
 use local_shopping_cart\hook\booking_fee_allowed;
+use local_shopping_cart\hook\fixed_item_costcenter;
 use local_shopping_cart\hook\fixed_item_paymentaccount;
 use local_shopping_cart\hook\seller_display_name;
 use local_shopping_cart\hook\validate_item_paymentaccount;
@@ -141,6 +142,20 @@ final class seller_account {
         $hook = new fixed_item_paymentaccount($component, $area, $itemid, $context);
         \core\di::get(\core\hook\manager::class)->dispatch($hook);
         return $hook->get_paymentaccountid();
+    }
+
+    /**
+     * Cost center an item must use (e.g. the provider's), or null to keep the component's cost center.
+     *
+     * @param string $component Component of the item.
+     * @param string $area Area of the item.
+     * @param int $itemid Id of the item.
+     * @return string|null
+     */
+    public static function fixed_costcenter(string $component, string $area, int $itemid): ?string {
+        $hook = new fixed_item_costcenter($component, $area, $itemid);
+        \core\di::get(\core\hook\manager::class)->dispatch($hook);
+        return $hook->get_costcenter();
     }
 
     /**
