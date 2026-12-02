@@ -814,7 +814,14 @@ class shopping_cart {
         $currency = $item['currency'] ?? (get_config('local_shopping_cart', 'globalcurrency') ?: 'EUR');
         $costcenter = $item['costcenter'] ?? '';
 
-        shopping_cart_credits::add_credit($userid, $price, $currency, $costcenter);
+        $credited = shopping_cart_credits::credit_or_report_refund(
+            $userid,
+            $price,
+            $currency,
+            $costcenter,
+            event\refund_required::REASON_UNDELIVERED,
+            $item
+        );
 
         $now = time();
 
@@ -826,7 +833,7 @@ class shopping_cart {
             'local_shopping_cart'
         );
         $ledgerrecord->price = 0;
-        $ledgerrecord->credits = $price;
+        $ledgerrecord->credits = $credited;
         $ledgerrecord->currency = $currency;
         $ledgerrecord->costcenter = $costcenter;
         $ledgerrecord->componentname = 'local_shopping_cart';
@@ -1586,7 +1593,23 @@ class shopping_cart {
                 $customcredit = 0;
             }
             $costcenter = $record->costcenter ?? "";
-            [$newcredit] = shopping_cart_credits::add_credit($userid, $customcredit, $currency, $costcenter);
+            if (shopping_cart_credits::credits_disabled()) {
+                // No credit: the amount is reported to the admins to be paid back (#2636).
+                if ($customcredit > 0) {
+                    shopping_cart_credits::report_refund(
+                        $userid,
+                        $customcredit,
+                        $currency,
+                        $costcenter,
+                        event\refund_required::REASON_CANCELLATION,
+                        (array)$record
+                    );
+                }
+                $customcredit = 0.0;
+                [$newcredit] = shopping_cart_credits::get_balance($userid, $costcenter);
+            } else {
+                [$newcredit] = shopping_cart_credits::add_credit($userid, $customcredit, $currency, $costcenter);
+            }
 
             // We also need to insert a record into the ledger table.
             // GH-122 - Cancellations need their own identifier, so they can have their own receipts.
@@ -1707,8 +1730,16 @@ class shopping_cart {
             $costcenter = $record->costcenter ?? '';
         }
 
-        // Grant the refund as credit.
-        [$newcredit] = shopping_cart_credits::add_credit($userid, $amount, $currency, $costcenter);
+        // Grant the refund as credit, or report it to the admins if credits are disabled (#2636).
+        $credited = shopping_cart_credits::credit_or_report_refund(
+            $userid,
+            (float)$amount,
+            $currency,
+            $costcenter,
+            event\refund_required::REASON_PARTIALREFUND,
+            ['componentname' => $component, 'area' => $area, 'itemid' => $itemid]
+        );
+        [$newcredit] = shopping_cart_credits::get_balance($userid, $costcenter);
 
         // Record the refund in the ledger with its own identifier so it can have its own receipt.
         // The purchase itself is left untouched (no cancellation, paymentstatus stays SUCCESS).
@@ -1718,7 +1749,7 @@ class shopping_cart {
         $ledgerrecord->itemid = $itemid;
         $ledgerrecord->itemname = $description;
         $ledgerrecord->price = 0;
-        $ledgerrecord->credits = (float) $amount;
+        $ledgerrecord->credits = $credited;
         $ledgerrecord->fee = 0;
         $ledgerrecord->currency = $currency;
         $ledgerrecord->componentname = $component;

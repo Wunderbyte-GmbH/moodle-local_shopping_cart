@@ -243,6 +243,15 @@ if ($hassiteconfig) {
         )
     );
 
+        $settings->add(
+            new admin_setting_configcheckbox(
+                'local_shopping_cart/disablecredits',
+                get_string('disablecredits', 'local_shopping_cart'),
+                get_string('disablecredits_desc', 'local_shopping_cart'),
+                0
+            )
+        );
+
         // If no costcenter is specified in credits, they can be redeemed for items from this costcenter.
         $settings->add(
             new admin_setting_configtext(

@@ -366,6 +366,8 @@ $string['deletecredittransfer'] = 'Refunded via transfer';
 $string['deleteitem'] = 'Remove {$a} from the cart';
 $string['deleteledger'] = "Delete ledger on deletion request of user";
 $string['deleteledgerdescription'] = "The ledger will hold payment information which you might need to keep for legal reasons, even when a user is deleted.";
+$string['disablecredits'] = 'Disable customer credits';
+$string['disablecredits_desc'] = 'No credit is created any more (cancellations, partial refunds, items that could not be delivered). Customers see no credit balance and cannot pay with credit. Money to be paid back is reported to the site administrators instead. Cashiers still see existing balances.';
 $string['discount'] = 'Discount';
 $string['discountabsolute'] = 'Amount';
 $string['discountabsolute_help'] = 'Reduce price by this amount, like "15". No currency.';
@@ -422,6 +424,7 @@ $string['error:choosevalue'] = 'Please enter a value.';
 $string['error:costcentersdonotmatch'] = 'You already have an item with a different cost center in your cart.
 You have to buy this item separately!';
 $string['error:costcentertitle'] = 'Different cost center';
+$string['error:creditsdisabled'] = 'Customer credits are disabled on this site.';
 $string['error:dailysums:rangeinvalid'] = 'The end of the period must not lie before its start.';
 $string['error:fullybooked'] = 'You cannot book this item anymore because it is already fully booked.';
 $string['error:fullybookedtitle'] = 'Fully booked';
@@ -584,6 +587,7 @@ $string['maxnumber'] = 'Maximum number of uses';
 $string['maxnumber_help'] = 'Maximum number of uses across all users. 0 means unlimited. Uses are counted from the ledger according to the counting mode.';
 $string['maxnumberperuser'] = 'Maximum number of uses per user';
 $string['maxnumberperuser_help'] = 'Maximum number of uses for a single user. 0 means unlimited. Uses are counted from the ledger according to the counting mode.';
+$string['messageprovider:refundrequired'] = 'Refund required because customer credits are disabled';
 $string['modifyreservationtimeitem'] = 'Change the reservation time of {$a}';
 $string['modifytimeofdeletiontask'] = 'Until when should the items remain reserved in the shopping cart?';
 $string['modifytimeofdeletiontaskconfirmation'] = 'Items will be preserved reserved until {$a}';
@@ -799,6 +803,8 @@ Before and afterwards you can also use [[sum]], [[semester]], [[semestername]], 
 [[date]], [[datetime]], [[invoice_number]] and [[order_number]] (outside of [[items]] tag).
 Only use basic HTML supported by TCPDF';
 $string['receipts'] = 'Receipts';
+$string['refund_required'] = 'Refund required';
+$string['refund_required_desc'] = 'The user with id {$a->userid} has to be paid back {$a->amount} {$a->currency} ({$a->reason}), because customer credits are disabled.';
 $string['remainingcredit'] = 'Remaining credit:';
 $string['remainingtotal'] = 'Price:';
 $string['reminderdaysbefore'] = "Reminder x days before";

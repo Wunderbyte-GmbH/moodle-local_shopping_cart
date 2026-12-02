@@ -231,6 +231,14 @@ class modal_creditsmanager extends dynamic_form {
         if ($data['creditsmanagermode'] == 1 && empty($data['creditsmanagercredits'])) {
             $errors['creditsmanagercredits'] = get_string('error:notpositive', 'local_shopping_cart');
         }
+        // With credits disabled old balances can only be reduced, never increased (#2636).
+        if (
+            $data['creditsmanagermode'] == 1
+            && (float)($data['creditsmanagercredits'] ?? 0) > 0
+            && shopping_cart_credits::credits_disabled()
+        ) {
+            $errors['creditsmanagercredits'] = get_string('error:creditsdisabled', 'local_shopping_cart');
+        }
         if (isset($data['creditsmanagermode']) && $data['creditsmanagermode'] == 2 && empty($data['creditsmanagerpaymentmethod'])) {
             $errors['creditsmanagerpaymentmethod'] = get_string('error:choosevalue', 'local_shopping_cart');
         }

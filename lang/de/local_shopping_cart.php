@@ -369,6 +369,8 @@ $string['deletecredittransfer'] = 'Ausbezahlt überwiesen';
 $string['deleteitem'] = '{$a} aus dem Warenkorb entfernen';
 $string['deleteledger'] = "Lösche das Zahlungsjournal wenn ein/e NutzerIn das Löschen ihrer Daten verlangt";
 $string['deleteledgerdescription'] = "Das Zahlungsjournal enthält Zahlungsinformationen, die aus rechtlichen Gründen womöglich erhalten bleiben müssen.";
+$string['disablecredits'] = 'Guthaben für Kunden abschalten';
+$string['disablecredits_desc'] = 'Es entsteht kein Guthaben mehr (Storno, Teilerstattung, nicht lieferbare Artikel). Kunden sehen kein Guthaben und können nicht damit bezahlen. Zurückzuzahlendes Geld wird stattdessen den Administrator/innen gemeldet. Kassierer/innen sehen bestehende Guthaben weiterhin.';
 $string['discount'] = 'Rabatt';
 $string['discountabsolute'] = 'Betrag';
 $string['discountabsolute_help'] = 'Reduziere den Preis um diesen Betrag, z.B. "15". Keine Währung eingeben.';
@@ -423,6 +425,7 @@ $string['error:cashiercapabilitymissing'] = 'FEHLER: Ihnen fehlt die Berechtigun
 $string['error:choosevalue'] = 'Sie müssen hier einen Wert auswählen.';
 $string['error:costcentersdonotmatch'] = 'Diese Kurse können nicht gemeinsam gebucht werden.';
 $string['error:costcentertitle'] = 'Andere Kostenstelle';
+$string['error:creditsdisabled'] = 'Guthaben ist auf dieser Website abgeschaltet.';
 $string['error:dailysums:rangeinvalid'] = 'Das Ende des Zeitraums darf nicht vor dem Beginn liegen.';
 $string['error:fullybooked'] = 'Sie können nicht mehr buchen, da bereits alle Plätze belegt sind.';
 $string['error:fullybookedtitle'] = 'Ausgebucht';
@@ -583,6 +586,7 @@ $string['maxnumber'] = 'Maximale Anzahl an Verwendungen';
 $string['maxnumber_help'] = 'Maximale Anzahl an Verwendungen über alle Nutzer:innen hinweg. 0 bedeutet unbegrenzt. Gezählt wird anhand des Ledgers gemäß dem Zählmodus.';
 $string['maxnumberperuser'] = 'Maximale Anzahl an Verwendungen pro Nutzer:in';
 $string['maxnumberperuser_help'] = 'Maximale Anzahl an Verwendungen für eine einzelne Person. 0 bedeutet unbegrenzt. Gezählt wird anhand des Ledgers gemäß dem Zählmodus.';
+$string['messageprovider:refundrequired'] = 'Rückzahlung erforderlich, weil Guthaben abgeschaltet ist';
 $string['modifyreservationtimeitem'] = 'Reservierungsdauer von {$a} ändern';
 $string['modifytimeofdeletiontask'] = 'Bis wann sollen die Artikel im Warenkorb reserviert bleiben?';
 $string['modifytimeofdeletiontaskconfirmation'] = 'Artikel sind bis {$a} reserviert';
@@ -734,6 +738,8 @@ Außerhalb von [[items]] können Sie auch [[sum]], [[semester]], [[semestername]
 [[date]], [[datetime]], [[invoice_number]] und [[order_number]] verwenden.
 Verwenden Sie nur einfaches HTML, das von TCPDF unterstützt wird.';
 $string['receipts'] = 'Buchungsbestätigungen';
+$string['refund_required'] = 'Rückzahlung erforderlich';
+$string['refund_required_desc'] = 'Der Person mit der ID {$a->userid} müssen {$a->amount} {$a->currency} zurückgezahlt werden ({$a->reason}), weil Guthaben abgeschaltet ist.';
 $string['remainingcredit'] = 'Verbleibendes Guthaben:';
 $string['remainingtotal'] = 'Preis:';
 $string['reminderdaysbefore'] = "Erinnerung x Tage vorher";
