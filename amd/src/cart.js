@@ -782,6 +782,30 @@ export function addCheckoutModalListener() {
 }
 
 /**
+ * Strings for the dialog when an item cannot be added because of its payment account (seller).
+ * @param {*} data Answer of add_item_to_cart; itemname holds the seller name or the item name.
+ * @param {number} noAccountCode Result code for an item without valid payment account.
+ * @returns {Array}
+ */
+function paymentAccountErrorStrings(data, noAccountCode) {
+    if (data.success === noAccountCode) {
+        return [
+            {key: 'error:nopaymentaccounttitle', component: 'local_shopping_cart'},
+            {key: 'error:nopaymentaccount', component: 'local_shopping_cart', param: data.itemname},
+            {key: 'ok', component: 'core'},
+        ];
+    }
+    const seller = data.itemname || '';
+    return [
+        {key: 'error:paymentaccounttitle', component: 'local_shopping_cart'},
+        seller !== ''
+            ? {key: 'error:paymentaccountsdonotmatchseller', component: 'local_shopping_cart', param: seller}
+            : {key: 'error:paymentaccountsdonotmatch', component: 'local_shopping_cart'},
+        {key: 'ok', component: 'core'},
+    ];
+}
+
+/**
  * Function to show notifications when items are added.
  * @param {*} data
  */
@@ -793,6 +817,7 @@ export function addItemShowNotification(data) {
     const CARTPARAM_FULLYBOOKED = 4; // Item not added because item is already fully booked.
     const CARTPARAM_ALREADYBOOKED = 5; // Item not added because item was already booked before.
     const CARTPARAM_PAYMENTACCOUNT = 6; // Item could not be added because of different payment accounts.
+    const CARTPARAM_NOPAYMENTACCOUNT = 7; // Item could not be added because it has no valid payment account.
 
     switch (data.success) {
         case CARTPARAM_ALREADYINCART:
@@ -919,11 +944,8 @@ export function addItemShowNotification(data) {
             });
             return;
         case CARTPARAM_PAYMENTACCOUNT:
-            getStrings([
-                {key: 'error:paymentaccounttitle', component: 'local_shopping_cart'},
-                {key: 'error:paymentaccountsdonotmatch', component: 'local_shopping_cart'},
-                {key: 'ok', component: 'core'},
-            ]).then(strings => {
+        case CARTPARAM_NOPAYMENTACCOUNT:
+            getStrings(paymentAccountErrorStrings(data, CARTPARAM_NOPAYMENTACCOUNT)).then(strings => {
                 // eslint-disable-next-line promise/no-nesting
                 ModalSaveCancel.create({
                     title: strings[0],

@@ -28,6 +28,9 @@ namespace local_shopping_cart\event;
 /**
  * The checkout completed event.
  *
+ * other: identifier, price, cart, orderid, itemid, componentname, area and accountid
+ * (payment account, i.e. the seller of the purchase; null for old ledger rows without account).
+ *
  * @package    local_shopping_cart
  * @copyright  2023 Wunderbyte GmbH <info@wunderbyte.at>
  * @author     David Bogner

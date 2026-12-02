@@ -83,6 +83,17 @@ if ($hassiteconfig) {
                 0
             )
         );
+
+        // Items without an own, valid payment account cannot be added (no fallback to the default account).
+        $settings->add(
+            new admin_setting_configcheckbox(
+                'local_shopping_cart/requireitemaccount',
+                new lang_string('requireitemaccount', 'local_shopping_cart'),
+                new lang_string('requireitemaccount_desc', 'local_shopping_cart'),
+                0
+            )
+        );
+        $settings->hide_if('local_shopping_cart/requireitemaccount', 'local_shopping_cart/allowchooseaccount', 'notchecked');
     }
 
     // Currency dropdown.

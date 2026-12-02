@@ -54,6 +54,7 @@ use local_shopping_cart\interfaces\interface_transaction_complete;
 use local_shopping_cart\local\callback\service_provider as callback_service_provider;
 use local_shopping_cart\local\cart_coupon_manager;
 use local_shopping_cart\local\cartstore;
+use local_shopping_cart\local\seller_account;
 use local_shopping_cart\payment\service_provider;
 use moodle_url;
 use stdClass;
@@ -134,20 +135,37 @@ class shopping_cart {
                 ];
             }
 
-            if (get_config('local_shopping_cart', 'allowchooseaccount')) {
-                $searchdata = [
-                    'itemid' => $cartitem['itemid'],
-                    'componentname' => $cartitem['componentname'],
-                    'area' => $cartitem['area'],
-                ];
-                $json = $DB->get_field('local_shopping_cart_iteminfo', 'json', $searchdata);
-                $jsonobject = json_decode($json);
+            if (get_config('local_shopping_cart', 'allowchooseaccount') && !empty($cartitem)) {
+                // The payment account of the item is its seller key (one seller per cart).
+                $itemcomponent = $cartitem['componentname'] ?? $component;
+                $itemarea = $cartitem['area'] ?? $area;
+                $itemitemid = (int)($cartitem['itemid'] ?? $itemid);
+                $paymentaccountid = seller_account::get_item_paymentaccountid($itemcomponent, $itemarea, $itemitemid);
 
-                $paymentaccountid = $jsonobject->paymentaccountid ?? get_config('local_shopping_cart', 'accountid') ?: 1;
+                if ($paymentaccountid === null && get_config('local_shopping_cart', 'requireitemaccount')) {
+                    // Fail closed: no silent fallback to the default account, which would pay the wrong seller.
+                    return [
+                        'success' => LOCAL_SHOPPING_CART_CARTPARAM_NOPAYMENTACCOUNT,
+                        'itemname' => $cartitem['itemname'] ?? '',
+                    ];
+                }
+                if (
+                    $paymentaccountid !== null
+                    && !seller_account::is_valid($paymentaccountid, $itemcomponent, $itemarea, $itemitemid)
+                ) {
+                    return [
+                        'success' => LOCAL_SHOPPING_CART_CARTPARAM_NOPAYMENTACCOUNT,
+                        'itemname' => $cartitem['itemname'] ?? '',
+                    ];
+                }
+
+                $paymentaccountid ??= (int)(get_config('local_shopping_cart', 'accountid') ?: 1);
+                $cartaccountid = $cartstore->get_paymentaccountid();
                 if (!$cartstore->set_paymentaccountid($paymentaccountid)) {
                     return [
                         'success' => LOCAL_SHOPPING_CART_CARTPARAM_PAYMENTACCOUNT,
                         'itemname' => $cartitem['itemname'] ?? '',
+                        'sellername' => $cartaccountid ? (seller_account::seller_name($cartaccountid) ?? '') : '',
                     ];
                 }
             }
@@ -304,6 +322,12 @@ class shopping_cart {
                 break;
             case LOCAL_SHOPPING_CART_CARTPARAM_PAYMENTACCOUNT:
                 $itemdata = self::get_dummy_item(LOCAL_SHOPPING_CART_CARTPARAM_PAYMENTACCOUNT, $userid);
+                // The cart shows the seller of the items already in the cart, if known.
+                $itemdata['itemname'] = $response['sellername'] ?? '';
+                break;
+            case LOCAL_SHOPPING_CART_CARTPARAM_NOPAYMENTACCOUNT:
+                $itemdata = self::get_dummy_item(LOCAL_SHOPPING_CART_CARTPARAM_NOPAYMENTACCOUNT, $userid);
+                $itemdata['itemname'] = $response['itemname'] ?? '';
                 break;
             case LOCAL_SHOPPING_CART_CARTPARAM_ERROR:
             default:
@@ -1934,6 +1958,8 @@ class shopping_cart {
                             'itemid' => $record->itemid ?? 0,
                             'componentname' => $record->componentname ?? null,
                             'area' => $record->area ?? null,
+                            // Payment account (seller) of the purchase, for observers such as a marketplace.
+                            'accountid' => isset($record->accountid) ? (int)$record->accountid : null,
                     ],
             ]);
             $event->trigger();

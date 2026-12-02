@@ -29,6 +29,7 @@ use context_system;
 use local_shopping_cart\event\payment_confirmed;
 use local_shopping_cart\local\cartstore;
 use local_shopping_cart\local\reservations;
+use local_shopping_cart\local\seller_account;
 use local_shopping_cart\output\shoppingcart_history_list;
 use local_shopping_cart\shopping_cart;
 use local_shopping_cart\shopping_cart_credits;
@@ -58,7 +59,6 @@ class service_provider implements \core_payment\local\callback\service_provider 
      * @return \core_payment\local\entities\payable
      */
     public static function get_payable(string $paymentarea, int $cartidentifier): \core_payment\local\entities\payable {
-        global $DB;
 
         // This function is called multiple times during the checkout process.
         // As it's the only relyable place where we know that a checkout was started with a given identifier...
@@ -75,20 +75,9 @@ class service_provider implements \core_payment\local\callback\service_provider 
 
         $price = round($shoppingcart['price'], 2);
 
-        // We can only buy items with the same payment account. Therefore, we can just take the first and test it.
-        $record = reset($shoppingcart['items']);
-        $seachdata = [
-            'itemid' => $record['itemid'],
-            'componentname' => $record['componentname'],
-            'area' => $record['area'],
-        ];
-        if (!$record = $DB->get_record('local_shopping_cart_iteminfo', $seachdata)) {
-            $jsonobject = new stdClass();
-        } else {
-            $jsonobject = json_decode($record->json);
-        }
-
-        $accountid = $jsonobject->paymentaccountid ?? get_config('local_shopping_cart', 'accountid') ?: 1;
+        // One payment account (seller) per cart: taken from the seller items and checked again here,
+        // because items can change between adding them and paying.
+        $accountid = seller_account::cart_paymentaccountid($shoppingcart['items'] ?? []);
 
         return new \core_payment\local\entities\payable($price, $currency, $accountid);
     }

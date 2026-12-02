@@ -545,6 +545,19 @@ class cartstore {
     }
 
     /**
+     * Payment account (seller) of the items in the cart, or null if the cart has none yet.
+     *
+     * @return int|null
+     */
+    public function get_paymentaccountid(): ?int {
+        $data = $this->get_cache();
+        if (empty($data['items']) || empty($data['paymentaccountid'])) {
+            return null;
+        }
+        return (int)$data['paymentaccountid'];
+    }
+
+    /**
      * Set new paymentaccountid.
      * @param int $paymentaccountid
      * @return bool

@@ -30,6 +30,7 @@ use core_payment\helper;
 use dml_exception;
 use Exception;
 use local_shopping_cart\event\payment_added;
+use local_shopping_cart\local\seller_account;
 use moodle_exception;
 use moodle_url;
 use MoodleQuickForm;
@@ -63,17 +64,24 @@ class shopping_cart_handler {
     private $jsonobject;
 
     /**
+     * @var \context|null Context of the item (e.g. the booking module), used for its payment account.
+     */
+    private $context;
+
+    /**
      * Handler constructor
      * @param string $componentname
      * @param string $area
      * @param int $itemid
+     * @param \context|null $context Context of the item, if known.
      * @return void
      */
-    public function __construct(string $componentname, string $area, int $itemid = 0) {
+    public function __construct(string $componentname, string $area, int $itemid = 0, ?\context $context = null) {
 
         $this->componentname = $componentname ?? '';
         $this->area = $area ?? '';
         $this->itemid = $itemid ?? 0;
+        $this->context = $context;
     }
 
     /**
@@ -114,29 +122,7 @@ class shopping_cart_handler {
             $mform->addHelpButton('sch_bookingfee', 'sch_bookingfee', 'local_shopping_cart');
         }
 
-        if (has_capability('local/shopping_cart:changepaymentaccount', context_system::instance())) {
-            if (get_config('local_shopping_cart', 'allowchooseaccount')) {
-                $paymentaccountrecords = helper::get_payment_accounts_to_manage(context_system::instance(), false);
-
-                $paymentaccounts = [];
-                foreach ($paymentaccountrecords as $paymentaccountrecord) {
-                    $paymentaccounts[$paymentaccountrecord->get('id')] = $paymentaccountrecord->get('name');
-                }
-
-                if (!empty($paymentaccounts)) {
-                    $mform->addElement(
-                        'select',
-                        'sch_paymentaccountid',
-                        get_string('sch_paymentaccountid', 'local_shopping_cart'),
-                        $paymentaccounts
-                    );
-
-                    if (!empty(get_config('local_shopping_cart', 'accountid'))) {
-                        $mform->setDefault('sch_paymentaccountid', get_config('local_shopping_cart', 'accountid'));
-                    }
-                }
-            }
-        }
+        $this->define_paymentaccount($mform, $formdata);
 
         // Fields for Rebooking.
         if (get_config('local_shopping_cart', 'allowrebooking')) {
@@ -244,6 +230,53 @@ class shopping_cart_handler {
     }
 
     /**
+     * Adds the payment account field.
+     *
+     * With a fixed account (seller of a marketplace) users without the capability to change it see it read-only.
+     * Users with the capability choose from the accounts available in the item's context.
+     *
+     * @param MoodleQuickForm $mform
+     * @param array $formdata
+     * @return void
+     */
+    private function define_paymentaccount(MoodleQuickForm &$mform, array $formdata): void {
+        if (!get_config('local_shopping_cart', 'allowchooseaccount')) {
+            return;
+        }
+        $itemid = (int)($formdata['id'] ?? $formdata['optionid'] ?? $this->itemid);
+        $fixedaccountid = seller_account::fixed_paymentaccountid($this->componentname, $this->area, $itemid, $this->context);
+        $canchange = has_capability('local/shopping_cart:changepaymentaccount', context_system::instance());
+
+        if (!$canchange) {
+            if ($fixedaccountid !== null) {
+                $account = \core_payment\account::get_record(['id' => $fixedaccountid]);
+                $mform->addElement(
+                    'static',
+                    'sch_paymentaccountid_fixed',
+                    get_string('sch_paymentaccountid', 'local_shopping_cart'),
+                    $account ? $account->get_formatted_name() : (string)$fixedaccountid
+                );
+            }
+            return;
+        }
+
+        $paymentaccounts = helper::get_payment_accounts_menu($this->context ?? context_system::instance());
+        if (empty($paymentaccounts)) {
+            return;
+        }
+        $mform->addElement(
+            'select',
+            'sch_paymentaccountid',
+            get_string('sch_paymentaccountid', 'local_shopping_cart'),
+            $paymentaccounts
+        );
+        $default = $fixedaccountid ?? get_config('local_shopping_cart', 'accountid');
+        if (!empty($default)) {
+            $mform->setDefault('sch_paymentaccountid', $default);
+        }
+    }
+
+    /**
      * Validate form input.
      * @param array $data
      * @param array $errors
@@ -293,15 +326,24 @@ class shopping_cart_handler {
             throw new moodle_exception('noitemid', 'local_shoping_cart');
         }
 
+        $fixedaccountid = seller_account::fixed_paymentaccountid(
+            $this->componentname,
+            $this->area,
+            (int)$this->itemid,
+            $this->context
+        );
         if (has_capability('local/shopping_cart:changepaymentaccount', context_system::instance())) {
             if (get_config('local_shopping_cart', 'allowchooseaccount')) {
-                $paymentaccountid = $formdata->sch_paymentaccountid ?? get_config('local_shopping_cart', 'accountid');
-                $this->add_key_to_jsonobject('paymentaccountid', $paymentaccountid);
+                $paymentaccountid = $formdata->sch_paymentaccountid
+                    ?? $fixedaccountid
+                    ?? get_config('local_shopping_cart', 'accountid');
             } else {
                 $paymentaccountid = get_config('local_shopping_cart', 'accountid');
-                $this->add_key_to_jsonobject('paymentaccountid', $paymentaccountid);
             }
             $this->add_key_to_jsonobject('paymentaccountid', $paymentaccountid);
+        } else if ($fixedaccountid !== null) {
+            // The seller's account is enforced on every save; a submitted value is ignored.
+            $this->add_key_to_jsonobject('paymentaccountid', $fixedaccountid);
         }
 
         if (isset($formdata->sch_allowinstallment)) {
