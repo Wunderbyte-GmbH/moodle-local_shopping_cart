@@ -1001,7 +1001,17 @@ function startTimer(duration, display) {
 
         display.textContent = minutes + ":" + seconds;
 
+        // The countdown itself (role="timer") is not announced, it changes every second.
+        // Screen reader users get a few short messages instead (WCAG 4.1.3 and 2.2.1).
+        if (timer === 300) {
+            announceTime('cartexpiresinminutes', 5);
+        } else if (timer === 60) {
+            announceTime('cartexpiresinoneminute');
+        }
+
         if (--timer < 0) {
+
+            announceTime('cartexpired');
 
             // We so the expiration time has already kicked in on the server.
             setTimeout(() => {
@@ -1014,6 +1024,46 @@ function startTimer(duration, display) {
             clearInterval(interval);
         }
     }, 1000);
+}
+
+/**
+ * Returns the hidden live region for messages about the remaining time of the cart.
+ *
+ * It is created once, at the end of the body, so that it is announced also when the
+ * cart popover is closed.
+ *
+ * @return {HTMLElement}
+ */
+function getTimeStatusRegion() {
+    let region = document.getElementById('local_shopping_cart-timestatus');
+    if (!region) {
+        region = document.createElement('div');
+        region.id = 'local_shopping_cart-timestatus';
+        region.className = 'sc-sr-only';
+        region.setAttribute('role', 'status');
+        region.setAttribute('aria-live', 'polite');
+        region.setAttribute('aria-atomic', 'true');
+        document.body.appendChild(region);
+    }
+    return region;
+}
+
+/**
+ * Puts a message about the remaining time of the cart into the live region.
+ *
+ * @param {string} stringkey Language string of local_shopping_cart.
+ * @param {*} a Parameter of the language string.
+ */
+function announceTime(stringkey, a = null) {
+    getString(stringkey, 'local_shopping_cart', a).then((text) => {
+        const region = getTimeStatusRegion();
+        // Empty it first, so that the same message is announced again.
+        region.textContent = '';
+        setTimeout(() => {
+            region.textContent = text;
+        }, 100);
+        return text;
+    }).catch(() => null);
 }
 
 /**
@@ -1030,6 +1080,9 @@ function initTimer(expirationtime = null, nowdate = null) {
     if (!countdownelement || !nowdate) {
         return;
     }
+
+    // The live region must exist before a message is put into it.
+    getTimeStatusRegion();
 
     if (interval) {
         clearInterval(interval);
