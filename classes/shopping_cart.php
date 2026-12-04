@@ -742,11 +742,14 @@ class shopping_cart {
             // We need to unset expiration time to make sure we don't recreate the tasks.
             unset($taskdata['expirationtime']);
 
+            // The area of the item itself: the task unloads exactly this item. With a fixed "option", the task
+            // of any other item (e.g. a subbooking of mod_booking) unloaded the booking option with the item's id
+            // instead, and the item itself stayed in the cart and reserved.
             $customdata = [
                 'itemid' => $taskdata['itemid'],
                 'userid' => $userid,
                 'componentname' => $taskdata['componentname'],
-                "area" => "option",
+                'area' => $taskdata['area'] ?? 'option',
             ];
 
             $deleteitemtask = new delete_item_task();
