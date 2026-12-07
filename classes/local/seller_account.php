@@ -53,6 +53,22 @@ final class seller_account {
     }
 
     /**
+     * Payment account an item is sold through: the fixed account of its seller, else the one stored for it.
+     *
+     * The fixed account wins, so an item is paid to its seller however it was created (form, import, duplicate,
+     * restore), even if no or another account was stored for it (#2633).
+     *
+     * @param string $component Component of the item.
+     * @param string $area Area of the item.
+     * @param int $itemid Id of the item.
+     * @return int|null
+     */
+    public static function item_paymentaccountid(string $component, string $area, int $itemid): ?int {
+        return self::fixed_paymentaccountid($component, $area, $itemid, null)
+            ?? self::get_item_paymentaccountid($component, $area, $itemid);
+    }
+
+    /**
      * Payment account a cart is paid through: the account of its seller items.
      *
      * Items the cart creates itself (booking fee, rebooking credit…, component local_shopping_cart) carry no
@@ -77,7 +93,7 @@ final class seller_account {
             }
             $area = (string)($item['area'] ?? '');
             $itemid = (int)($item['itemid'] ?? 0);
-            $itemaccountid = self::get_item_paymentaccountid($component, $area, $itemid);
+            $itemaccountid = self::item_paymentaccountid($component, $area, $itemid);
             if ($itemaccountid === null) {
                 if ($required) {
                     throw new \moodle_exception('error:nopaymentaccount', 'local_shopping_cart', '', $item['itemname'] ?? '');

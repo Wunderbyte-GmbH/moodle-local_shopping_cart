@@ -62,6 +62,24 @@ final class seller_account_test extends \advanced_testcase {
     }
 
     /**
+     * The fixed account of the seller wins over the stored one; without a fixed account the stored one counts.
+     */
+    public function test_item_paymentaccountid_prefers_fixed_account(): void {
+        $this->store_iteminfo(42, ['paymentaccountid' => 3]);
+        $this->store_iteminfo(43, ['paymentaccountid' => 4]);
+        $this->redirectHook(fixed_item_paymentaccount::class, static function (fixed_item_paymentaccount $hook): void {
+            if ($hook->itemid === 42 || $hook->itemid === 44) {
+                $hook->set_paymentaccountid(9);
+            }
+        });
+
+        $this->assertSame(9, seller_account::item_paymentaccountid('mod_booking', 'option', 42));
+        $this->assertSame(4, seller_account::item_paymentaccountid('mod_booking', 'option', 43));
+        $this->assertSame(9, seller_account::item_paymentaccountid('mod_booking', 'option', 44));
+        $this->assertNull(seller_account::item_paymentaccountid('mod_booking', 'option', 45));
+    }
+
+    /**
      * Only existing, enabled and not archived payment accounts are valid.
      */
     public function test_is_valid_checks_the_payment_account(): void {
