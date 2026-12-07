@@ -375,6 +375,21 @@ when it may be paid out. The money itself already sits in the provider's Stripe 
     event, also when `canceluntil = 0`. Options without dates (self-learning) use only the first two values; if both
     are 0 the settlement is due immediately.
 
+As implemented (#2648, 2026-12-07):
+- Commission rate from two marketplace settings, `commissionpct` and `commissionfixed` (per item), until plans exist
+  (#2647); `planid` stays empty. The commission of an item is capped at its price (provider share never negative).
+  The platform booking fee and rebooking fee (`local_shopping_cart` areas `bookingfee`, `rebookingfee`) count in full
+  as commission; items with price <= 0 carry none.
+- The `application_fee` hook is answered from the cart history of the identifier; no answer (unknown cart, no
+  provider account) keeps the checkout refused.
+- `checkout_completed` now also carries `ledgerid`; the observer creates one settlement per successful ledger row of
+  a provider account. Instead of copying `chargeid`, `stripetransferid` and `applicationfeeid`, the settlement points
+  to the `local_stripeconnect_payment` row (`stripepaymentid`), because the webhook can arrive after delivery. Rows
+  without an Express checkout of the same account get `mode = direct` and no commission.
+- Mismatch between the own commissions and the charged fee: the charged fee is spread pro rata (largest remainder,
+  capped per item) and reported with `debugging()`; an admin notice follows with the control report (#2655).
+- Automatic entries (`sale` +, `commission` -) store `usermodified = 0`, so no customer is linked to them.
+
 ### 6.2 `local_marketplace_settlement_entry`
 
 Append-only movements per settlement: `settlementid`, `type`, `amount` (cents, signed), `reference` (Stripe refund /

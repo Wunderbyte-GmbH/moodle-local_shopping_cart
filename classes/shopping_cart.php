@@ -2020,6 +2020,8 @@ class shopping_cart {
                             'area' => $record->area ?? null,
                             // Payment account (seller) of the purchase, for observers such as a marketplace.
                             'accountid' => isset($record->accountid) ? (int)$record->accountid : null,
+                            // Ledger row just written, so observers can read the sold item (marketplace settlements).
+                            'ledgerid' => (int)$id,
                     ],
             ]);
             $event->trigger();
