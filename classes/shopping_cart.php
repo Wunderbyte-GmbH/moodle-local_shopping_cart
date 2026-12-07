@@ -149,7 +149,7 @@ class shopping_cart {
                 $itemcomponent = $cartitem['componentname'] ?? $component;
                 $itemarea = $cartitem['area'] ?? $area;
                 $itemitemid = (int)($cartitem['itemid'] ?? $itemid);
-                $paymentaccountid = seller_account::get_item_paymentaccountid($itemcomponent, $itemarea, $itemitemid);
+                $paymentaccountid = seller_account::item_paymentaccountid($itemcomponent, $itemarea, $itemitemid);
 
                 if ($paymentaccountid === null && get_config('local_shopping_cart', 'requireitemaccount')) {
                     // Fail closed: no silent fallback to the default account, which would pay the wrong seller.
