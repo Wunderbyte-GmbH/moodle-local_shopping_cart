@@ -484,6 +484,15 @@ periods; settlements still snapshot their commission values directly (section 6.
 `providerid`, `userid`, `termsversion`, `timeaccepted`, IP (#2658). Every acceptance is a new row;
 `provider.termsversion` / `termsaccepted` cache the latest one.
 
+**As implemented (#2658, 2026-12-09):** no own table yet. Text (HTML editor, German and English through the multilang
+filter) and version are marketplace settings; the provider stores the accepted version and time
+(`provider.termsversion` / `termsaccepted`); every acceptance fires `\local_marketplace\event\terms_accepted`, so the
+standard log keeps user, version, time and IP. The log retention (`logstore_standard | loglifetime`) must therefore be
+long enough for the evidence; this table follows if that is not acceptable. Acceptance is a mandatory tick on the
+provider's page "Online payment" and comes before the Stripe onboarding; a new version blocks selling (`sell_check`)
+until accepted again. The 30-day notice for changes is organisational: announce by e-mail, raise the version on the
+effective date. The legal text itself comes from the legal review (#2627, #2661).
+
 ### 6.9 `local_marketplace_debt` and `local_marketplace_debt_payment`
 
 With destination charges Stripe covers most recovery itself: a negative provider balance is netted automatically with
