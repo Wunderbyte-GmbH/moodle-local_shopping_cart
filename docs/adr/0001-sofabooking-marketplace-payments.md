@@ -297,8 +297,8 @@ As implemented (#2635):
 
 **Events:**
 - `checkout_completed` and `item_canceled` additionally carry `accountid`; existing fields stay unchanged.
-  As implemented (#2633): `checkout_completed` carries `accountid`; `item_canceled` follows with #2637.
-- New `item_refunded`: `accountid`, amount, cancellation fee, refund id, status, ledger id (#2637, consumed by #2650).
+  As implemented (#2633, #2637): `checkout_completed` and `item_canceled` carry `accountid`.
+- New `item_refunded`: `accountid`, amount, cancellation fee, refund id, status, ledger id (#2637, built; consumed by #2650).
 
 ### 5.3 mod_booking – hooks and events
 
@@ -601,6 +601,26 @@ customer data) is cleared by a scheduled task after 30 days.
    refund adapter (section 5.1).
 6. **Cashier** (#2639): offline sales always write the provider's `accountid` (reporting, DAC7). No commission on
    offline sales (Q5), so #2653 does not invoice them.
+
+As implemented (#2637, 2026-12-09; scope "Stripe + refunded externally", Georg's choice):
+- Table `local_shopping_cart_refund` (sale `ledgerid`, user, item, `identifier`, `accountid`, `amount`, `fee`,
+  `reason`, `status` requested / pending / succeeded / failed / external_pending / external_confirmed, `refundid`,
+  `attempts`, `generation`, `lasterror`, `refundledgerid`). Ledger columns `refundid`, `parentledgerid`. Payment
+  methods `GATEWAY_REFUND` (13) and `REFUNDED_EXTERNALLY` (14); `CASHIER_BANKTRANSFER` (15) is not built.
+- `local\refund_manager::request()` replaces the admin report of #2636 in all three paths (cancellation, partial
+  refund, undelivered item) while `disablecredits` is on. It dispatches the new hook `gateway_refund` (account,
+  `local_shopping_cart`/`main`, cart identifier, cents, key `shoppingcart-refund-<id>-<generation>`); local_stripeconnect
+  answers it with `refund_service` (#2631), other payments stay unanswered.
+- Succeeded → ledger row (price = −amount, tax pro rata, fee 0 – the fee stays on the cancellation row, own
+  identifier, `parentledgerid`) inserted directly, not through `add_record_to_ledger_table()` (which fires
+  `checkout_completed`), then event `item_refunded`. Pending → hourly task `process_refunds` asks again with the same
+  key (refund_service returns the stored row, updated by `refund.updated`). Failed → retried hourly with the same key
+  (no double refund after a lost answer), admins told at the third failure. No answer, disputed or no sale row →
+  `external_pending` + `refund_required` message.
+- Page `/local/shopping_cart/refunds.php` (capability `local/shopping_cart:cashier`, admin menu "Open refunds"):
+  "Retry" (failed, new key) and "Refunded externally" with a note (failed / external_pending) → ledger row 14 +
+  `item_refunded`. `item_canceled` carries `accountid`. local_marketplace ignores refund rows for settlements; booking
+  them against the settlement is #2650.
 
 ## 7. Flows
 

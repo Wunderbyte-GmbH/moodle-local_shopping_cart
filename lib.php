@@ -55,6 +55,10 @@ define('LOCAL_SHOPPING_CART_PAYMENT_METHOD_REBOOKING_CREDITS_CORRECTION', 10); /
 define('LOCAL_SHOPPING_CART_PAYMENT_METHOD_PARTIAL_REFUND', 11);
 // A recurring payment collected by the payment provider for a subscription bought through the cart.
 define('LOCAL_SHOPPING_CART_PAYMENT_METHOD_SUBSCRIPTION_RENEWAL', 12);
+// Money paid back to the original payment method through the payment gateway (#2637).
+define('LOCAL_SHOPPING_CART_PAYMENT_METHOD_GATEWAY_REFUND', 13);
+// Money paid back outside the cart (bank transfer, cash, PayPal dashboard), confirmed by a cashier (#2637).
+define('LOCAL_SHOPPING_CART_PAYMENT_METHOD_REFUNDED_EXTERNALLY', 14);
 
 // Cart success params.
 define('LOCAL_SHOPPING_CART_CARTPARAM_ERROR', -1); // General error.

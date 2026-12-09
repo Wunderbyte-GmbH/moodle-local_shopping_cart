@@ -409,6 +409,12 @@ class shoppingcart_history_list implements renderable, templatable {
                 case LOCAL_SHOPPING_CART_PAYMENT_METHOD_PARTIAL_REFUND:
                     $item->paymentstring = get_string('paymentmethodpartialrefund', 'local_shopping_cart');
                     break;
+                case LOCAL_SHOPPING_CART_PAYMENT_METHOD_GATEWAY_REFUND:
+                    $item->paymentstring = get_string('paymentmethodgatewayrefund', 'local_shopping_cart');
+                    break;
+                case LOCAL_SHOPPING_CART_PAYMENT_METHOD_REFUNDED_EXTERNALLY:
+                    $item->paymentstring = get_string('paymentmethodrefundedexternally', 'local_shopping_cart');
+                    break;
                 case LOCAL_SHOPPING_CART_PAYMENT_METHOD_SUBSCRIPTION_RENEWAL:
                     $item->paymentstring = get_string('paymentmethodsubscriptionrenewal', 'local_shopping_cart');
                     break;
