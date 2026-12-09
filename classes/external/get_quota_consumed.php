@@ -92,7 +92,8 @@ class get_quota_consumed extends external_api {
             throw new moodle_exception('norighttoaccess', 'local_shopping_cart');
         }
 
-        // The transformation of the userid will be done in the add_item_to_cart function.
+        // Only a cashier reads the purchases of another user.
+        $params['userid'] = shopping_cart::get_userid_for_webservice((int)$params['userid'], $context);
 
         return shopping_cart::get_quota_consumed(
             $params['component'],

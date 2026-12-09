@@ -93,8 +93,6 @@ class get_price extends external_api {
                 'couponenabled' => $couponenabled,
         ]);
 
-        global $USER;
-
         require_login();
 
         $context = context_system::instance();
@@ -106,20 +104,7 @@ class get_price extends external_api {
         }
 
         // As we need the userid in two functions below, we have this logic here.
-        $context = context_system::instance();
-        if ($params['userid'] == 0) {
-            $userid = (int) $USER->id;
-        } else if ($params['userid'] < 0) {
-            if (has_capability('local/shopping_cart:cashier', $context)) {
-                $userid = (int) shopping_cart::return_buy_for_userid();
-            }
-        } else {
-            if (has_capability('local/shopping_cart:cashier', $context) || $params['userid'] == $USER->id) {
-                $userid = (int) $params['userid'];
-            } else {
-                $userid = $USER->id;
-            }
-        }
+        $userid = shopping_cart::get_userid_for_webservice((int)$params['userid'], $context);
 
         // Before appliying the credit, we have to apply the coupon if any.
         // couponenabled is only set when the user explicitly applies the code (button or enter).

@@ -108,6 +108,9 @@ class add_item_to_cart extends external_api {
             throw new moodle_exception('norighttoaccess', 'local_shopping_cart');
         }
 
+        // Only a cashier works on the cart of another user.
+        shopping_cart::get_userid_for_webservice((int)$params['userid'], $context);
+
         // The transformation of the userid will be done in the add_item_to_cart function.
         $item = shopping_cart::add_item_to_cart($params['component'], $params['area'], $params['itemid'], $params['userid']);
         $item['itemname'] = format_string($item['itemname'] ?? "");

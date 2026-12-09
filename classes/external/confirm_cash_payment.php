@@ -82,6 +82,9 @@ class confirm_cash_payment extends external_api {
         if (!has_capability('local/shopping_cart:canbuy', $context)) {
             throw new moodle_exception('nopermissions', 'core');
         }
+        // Only a cashier pays the cart of another user.
+        $params['userid'] = shopping_cart::get_userid_for_webservice((int)$params['userid'], $context);
+
         return shopping_cart::confirm_payment(
             $params['userid'],
             $params['paymenttype'],

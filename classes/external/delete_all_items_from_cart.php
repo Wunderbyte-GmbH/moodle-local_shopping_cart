@@ -65,8 +65,6 @@ class delete_all_items_from_cart extends external_api {
      * @return array
      */
     public static function execute(int $userid) {
-        global $USER;
-
         $params = self::validate_parameters(self::execute_parameters(), [
             'userid' => $userid,
         ]);
@@ -77,13 +75,8 @@ class delete_all_items_from_cart extends external_api {
 
         self::validate_context($context);
 
-        if (has_capability('local/shopping_cart:cashier', $context)) {
-            // If it's a cashier, we might delete items for another user.
-            $userid = $params['userid'] == 0 ? (int)$USER->id : $params['userid'];
-        } else {
-            // If it's no cashier, we always use the logged-in USER.
-            $userid = (int)$USER->id;
-        }
+        // Only a cashier works on the cart of another user.
+        $userid = shopping_cart::get_userid_for_webservice((int)$params['userid'], $context);
 
         shopping_cart::delete_all_items_from_cart($userid);
         return ["success" => 1];

@@ -110,6 +110,9 @@ class cancel_purchase extends external_api {
             throw new moodle_exception('norighttoaccess', 'local_shopping_cart');
         }
 
+        // Only a cashier cancels the purchases of another user.
+        $params['userid'] = shopping_cart::get_userid_for_webservice((int)$params['userid'], $context);
+
         // Undo my booking on the item itself means every purchase of it - a user can have
         // bought the same item more than once, and cancelling only one of them would leave the
         // rest quietly booked. Each purchase is still cancelled on its own terms.

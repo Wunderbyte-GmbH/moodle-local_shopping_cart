@@ -66,8 +66,6 @@ class get_history_items extends external_api {
      * @return array
      */
     public static function execute($userid): array {
-        global $USER;
-
         $params = self::validate_parameters(self::execute_parameters(), [
             'userid' => $userid,
         ]);
@@ -78,11 +76,8 @@ class get_history_items extends external_api {
 
         self::validate_context($context);
 
-        if (has_capability('local/shopping_cart:cashier', $context)) {
-            $userid = $params['userid'] == 0 ? (int)$USER->id : $params['userid'];
-        } else {
-            $userid = (int)$USER->id;
-        }
+        // Only a cashier reads the history of another user.
+        $userid = shopping_cart::get_userid_for_webservice((int)$params['userid'], $context);
 
         return shopping_cart_history::get_history_list_for_user($userid);
     }
