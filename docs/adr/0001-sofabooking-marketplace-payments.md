@@ -319,9 +319,37 @@ start date, affected booking answers. mod_booking recomputes both values after e
 changes and after booking instance setting changes, and fires the event only if one of them actually changed.
 local_marketplace recomputes the payout due dates (6.1, #2649).
 
+As implemented (#2640, 2026-12-07):
+- mod_booking keeps the last known values per option in `booking_canceluntil` (optionid, canceluntil, firststart);
+  `local\canceluntil_tracker::check()` recomputes them with `booking_option::return_cancel_until_date()` and fires
+  `bookingoption_canceluntil_changed` (other: `oldcanceluntil`, `canceluntil`, `oldfirststart`, `firststart`,
+  `answerids` = active bookings, waiting list excluded) only on a change. The first check of an option only stores.
+- Triggers: `bookingoption_created` (stores), `bookingoption_updated` (after the observer's cache purge), saving the
+  booking instance (adhoc task `check_canceluntil_instance_adhoc` for all its options) and the nightly task
+  `check_canceluntil` (02:43, all options not ended yet; catches semester, global setting and other paths; removes
+  rows of deleted options). No separate semester trigger (Georg's choice).
+- Because a change can be detected only at night, #2649 recomputes the due date of an option right before releasing
+  a payout. A deadline depending on a missing semester keeps the last known values.
+
 **New hook `option_purchasable(optionid, context)`** (#2642), evaluated by a new hard availability condition
 "seller active". One mechanism covers the book-now button, add-to-cart, "currently not bookable" on direct links and
 hiding in the marketplace shortcode. Without a callback every option is purchasable (as today).
+
+As implemented (#2642, 2026-12-07):
+- mod_booking: hook `option_purchasable(optionid, context, userid)` with `set_not_purchasable(reason)`; hard condition
+  `optionpurchasable` (id 124, between "booking instance bookable" and "cancelled"). It uses the strong alert
+  (`JUSTMYALERT`), so teachers who may book for others cannot override it; only `mod/booking:overrideboconditions`
+  (site level) can. Options stay visible in lists (Georg's choice); no SQL filter, hiding in the marketplace
+  shortcode is left to the shortcode ticket.
+- local_marketplace answers with `sell_check::reasons()` (cached per course and request). Customers see the general
+  text "Currently not bookable"; users with `local/marketplace:manageprovider` in the course or `manageall` see the
+  reasons.
+- Items already in a cart: the `application_fee` hook got `refuse(reason)`; local_marketplace refuses an Express
+  checkout of a provider who cannot sell, local_stripeconnect refuses with reason `refusedbycallback` before any
+  money moves. Not in `get_payable`/`validate_item_paymentaccount`, because gateways call `get_payable` again when
+  delivering a paid order. Own PayPal (#2660) must add its own check.
+- The plugin creates the course role "Provider" (`marketplaceprovider`, archetype editingteacher plus
+  `manageprovider` and `editcoupons`) on install and upgrade.
 
 **New hook `pro_features_enabled(context)`** (separate ticket, drafted 2026-11-18): `pro_version_is_activated()` gets
 an optional context parameter.
@@ -706,6 +734,31 @@ flowchart TD
   Connect webhook `payout.paid` for a payout we did not create is recorded as `source = stripe_auto` and allocated to
   the oldest pending settlements. A later refund for these is recovered as in 7.3 (after payout).
 - `duedate` follows `bookingoption_canceluntil_changed` (5.3).
+
+As implemented (#2649, 2026-12-07):
+- `local_marketplace\local\payout_release` (task `release_payouts`, hourly at :23). Per provider with Express account
+  and `payoutsenabled`: due settlements (due date recomputed first, positive open amount), oldest first, fully covered
+  only, at most the available balance. One payout row is written before the call; Stripe gets the key
+  `marketplace-payout-<row id>-<attempt>` (a new key per attempt, because Stripe stores refused results under a key)
+  and the row id as metadata.
+- Settlements count as released when Stripe accepts the payout (Georg's choice): `status = released`, `payoutid`,
+  entry `payout` (−open amount, reference po_…). `payout.paid` sets the row `paid`; `payout.failed` sets it `failed`,
+  reopens the settlements (entry `payout` +amount) and messages the admins at once.
+- Failed creation: `attempts` + 1, next attempt after 1 h, 4 h, then 24 h; admins (`manageall` + site admins) get the
+  message `payoutfailed` at the third failure. Before a retry the task looks up the account's payouts by metadata,
+  so a payout whose answer got lost is completed instead of paid twice. Nothing due anymore → row `cancelled`.
+- `payout.paid` for an unknown payout: an open attempt of the same amount is completed; otherwise the payout is
+  recorded as `stripe_auto` and covers the oldest pending settlements, due or not.
+- Catch-up: successful ledger rows of provider accounts of the last 30 days without settlement are recorded first.
+- Minimum payout (setting `payoutminimum`, default 50 EUR, management 2026-12-07): smaller due amounts wait. Once the
+  oldest due sale is 85 days old (`FORCE_AFTER`, before Stripe's own payout at 90 days) only the due amounts go out,
+  minus the small-payout fee (`payoutsmallfee`, default 2.50 EUR). The fee is taken back by partial transfer reversals,
+  newest sale first (key `marketplace-payoutfee-<row>-<settlement>`), entry `payout_fee` per settlement, total on the
+  payout row (`fee`, `feereference`); a retry never takes it twice, a fee taken stays taken. A balance at or below the
+  fee is retained in full: settlements released, row `paid` with amount 0, no Stripe payout.
+- An early payout on the provider's request is left for the dashboard (#2652). EUR only; the fee rules belong in the
+  provider terms (#2658).
+- Debt offset is left for #2650/#2651 (no debt table yet).
 
 ### 7.3 Refund
 
