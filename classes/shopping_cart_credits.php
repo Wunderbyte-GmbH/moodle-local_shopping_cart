@@ -50,7 +50,7 @@ class shopping_cart_credits {
     }
 
     /**
-     * Gives the amount back as credit, or reports it as refund to the admins if credits are disabled.
+     * Gives the amount back as credit, or, if credits are disabled, pays it back to the original payment method.
      *
      * @param int $userid User who gets the money back.
      * @param float $amount Amount to give back.
@@ -72,7 +72,8 @@ class shopping_cart_credits {
             return 0.0;
         }
         if (self::credits_disabled()) {
-            self::report_refund($userid, $amount, $currency, $costcenter, $reason, $item);
+            // Back to the original payment method, or reported to the admins (#2637).
+            local\refund_manager::request($userid, $amount, 0, $currency, $costcenter, $reason, $item);
             return 0.0;
         }
         self::add_credit($userid, $amount, $currency, $costcenter);

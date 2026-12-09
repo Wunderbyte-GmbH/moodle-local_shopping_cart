@@ -115,6 +115,8 @@
                 <FIELD NAME="vatnumber" TYPE="char" LENGTH="24" NOTNULL="false" SEQUENCE="false"/>
                 <FIELD NAME="nritems" TYPE="int" LENGTH="10" NOTNULL="false" DEFAULT="1" SEQUENCE="false" COMMENT="Number of items which were bought"/>
                 <FIELD NAME="multipliable" TYPE="int" LENGTH="1" NOTNULL="false" DEFAULT="0" SEQUENCE="false" COMMENT="0 if not multipliable, else 1"/>
+                <FIELD NAME="refundid" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Refund of the payment gateway (e.g. Stripe re_...), refund rows only (#2637)"/>
+                <FIELD NAME="parentledgerid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Sale row a refund row belongs to (#2637)"/>
                 <FIELD NAME="coupon" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Couponcode"/>
             </FIELDS>
             <KEYS>
@@ -314,6 +316,41 @@
                 <INDEX NAME="externalinvoice" UNIQUE="true" FIELDS="gateway, externalinvoiceid"/>
                 <INDEX NAME="identifier" UNIQUE="false" FIELDS="identifier"/>
                 <INDEX NAME="userid" UNIQUE="false" FIELDS="userid"/>
+            </INDEXES>
+        </TABLE>
+        <TABLE NAME="local_shopping_cart_refund" COMMENT="Money to be paid back to the original payment method while credits are disabled (#2637)">
+            <FIELDS>
+                <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+                <FIELD NAME="ledgerid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Sale row in local_shopping_cart_ledger, empty if not found"/>
+                <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Customer who gets the money"/>
+                <FIELD NAME="componentname" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="area" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="itemid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+                <FIELD NAME="itemname" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="identifier" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Cart identifier of the purchase (item id of the payment)"/>
+                <FIELD NAME="accountid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Payment account of the purchase"/>
+                <FIELD NAME="amount" TYPE="number" LENGTH="10" NOTNULL="true" SEQUENCE="false" DECIMALS="2" COMMENT="Amount to pay back"/>
+                <FIELD NAME="fee" TYPE="number" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="2" COMMENT="Cancellation fee kept, informational"/>
+                <FIELD NAME="currency" TYPE="char" LENGTH="3" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="costcenter" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="reason" TYPE="char" LENGTH="50" NOTNULL="true" SEQUENCE="false" COMMENT="refund_required::REASON_*"/>
+                <FIELD NAME="status" TYPE="char" LENGTH="30" NOTNULL="true" DEFAULT="requested" SEQUENCE="false" COMMENT="requested, pending, succeeded, failed, external_pending, external_confirmed"/>
+                <FIELD NAME="refundid" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Refund id of the payment gateway"/>
+                <FIELD NAME="attempts" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Failed gateway attempts since the last manual retry"/>
+                <FIELD NAME="generation" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Manual retries; part of the idempotency key"/>
+                <FIELD NAME="lasterror" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="refundledgerid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Refund row written to the ledger when completed"/>
+                <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+                <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+                <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+            </FIELDS>
+            <KEYS>
+                <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+                <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+            </KEYS>
+            <INDEXES>
+                <INDEX NAME="status" UNIQUE="false" FIELDS="status"/>
+                <INDEX NAME="ledgerid" UNIQUE="false" FIELDS="ledgerid"/>
             </INDEXES>
         </TABLE>
     </TABLES>
