@@ -74,8 +74,6 @@ class decrease_number_of_item extends external_api {
      * @return array
      */
     public static function execute(string $component, string $area, int $itemid, int $userid): array {
-        global $USER;
-
         $params = self::validate_parameters(self::execute_parameters(), [
             'component' => $component,
             'area' => $area,
@@ -92,12 +90,8 @@ class decrease_number_of_item extends external_api {
             throw new moodle_exception('nopermissions', 'core');
         }
 
-        // Security: If modifying cart for another user, must be cashier.
-        if ($params['userid'] != 0 && $params['userid'] != $USER->id) {
-            if (!has_capability('local/shopping_cart:cashier', $context)) {
-                throw new moodle_exception('nopermissions', 'core');
-            }
-        }
+        // Only a cashier works on the cart of another user.
+        $params['userid'] = shopping_cart::get_userid_for_webservice((int)$params['userid'], $context);
 
         $providerclass = shopping_cart::get_service_provider_classname($params['component']);
         $cartstore = cartstore::instance($params['userid']);

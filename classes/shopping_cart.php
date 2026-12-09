@@ -839,6 +839,46 @@ class shopping_cart {
     }
 
     /**
+     * The user whose cart or history a web service of the cart works on.
+     *
+     * Every web service which takes a userid from the client resolves it here:
+     * - 0 or the id of the logged-in user: the logged-in user.
+     * - A negative id: the user a cashier buys for (_buyforuser_); without the cashier
+     *   capability, or without such a user, the logged-in user.
+     * - The id of another user: only with the cashier capability.
+     *
+     * @param int $userid the userid sent by the client
+     * @param \context|null $context defaults to the system context
+     * @return int
+     * @throws \required_capability_exception if the id of another user is sent without the cashier capability
+     */
+    public static function get_userid_for_webservice(int $userid, ?\context $context = null): int {
+        global $USER;
+
+        $context = $context ?? context_system::instance();
+        $ownid = (int)$USER->id;
+
+        if ($userid === 0 || $userid === $ownid) {
+            return $ownid;
+        }
+
+        $iscashier = has_capability('local/shopping_cart:cashier', $context);
+
+        if ($userid < 0) {
+            if (!$iscashier) {
+                return $ownid;
+            }
+            $buyforuserid = (int)self::return_buy_for_userid();
+            return $buyforuserid > 0 ? $buyforuserid : $ownid;
+        }
+
+        if (!$iscashier) {
+            throw new \required_capability_exception($context, 'local/shopping_cart:cashier', 'nopermissions', '');
+        }
+        return $userid;
+    }
+
+    /**
      * Return userid from optional param. global userid if not to be found.
      *
      * @return int

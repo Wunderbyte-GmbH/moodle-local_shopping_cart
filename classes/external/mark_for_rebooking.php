@@ -89,14 +89,9 @@ class mark_for_rebooking extends external_api {
         }
 
         // Only a cashier can book for other users than herself.
-        if (
-            !has_capability('local/shopping_cart:cashier', $context)
-            && $params['userid'] != $USER->id
-        ) {
-            throw new moodle_exception('norighttobookforotherusers', 'local_shopping_cart');
-        }
+        $userid = shopping_cart::get_userid_for_webservice((int)$params['userid'], $context);
 
-        return shopping_cart_history::toggle_mark_for_rebooking($params['historyid'], $params['userid']);
+        return shopping_cart_history::toggle_mark_for_rebooking($params['historyid'], $userid);
     }
 
     /**

@@ -105,6 +105,10 @@ class get_history_item extends external_api {
             throw new moodle_exception('norighttoaccess', 'local_shopping_cart');
         }
 
+        // Only a cashier reads the history of another user.
+        $userid = shopping_cart::get_userid_for_webservice((int)$params['userid'], $context);
+        $params['userid'] = $userid;
+
         $item = shopping_cart_history::get_most_recent_historyitem(
             $params['componentname'],
             $params['area'],

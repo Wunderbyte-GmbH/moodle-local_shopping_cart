@@ -66,8 +66,6 @@ class get_shopping_cart_items extends external_api {
      * @return array
      */
     public static function execute($userid) {
-        global $USER;
-
         $params = self::validate_parameters(self::execute_parameters(), [
             'userid' => $userid,
         ]);
@@ -78,15 +76,7 @@ class get_shopping_cart_items extends external_api {
 
         self::validate_context($context);
 
-        if ($params['userid'] == 0) {
-            $userid = (int) $USER->id;
-        } else if ($params['userid'] < 0) {
-            if (has_capability('local/shopping_cart:cashier', $context)) {
-                $userid = (int) shopping_cart::return_buy_for_userid();
-            }
-        } else {
-            $userid = (int) $params['userid'];
-        }
+        $userid = shopping_cart::get_userid_for_webservice((int)$params['userid'], $context);
 
         $cartstore = cartstore::instance($userid);
         $data = $cartstore->get_localized_data();

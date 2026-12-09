@@ -84,8 +84,6 @@ class delete_item_from_cart extends external_api {
             'userid' => $userid,
         ]);
 
-        global $USER;
-
         require_login();
 
         $context = context_system::instance();
@@ -97,15 +95,7 @@ class delete_item_from_cart extends external_api {
         }
 
         $context = context_system::instance();
-        if ($params['userid'] == 0) {
-            $userid = (int)$USER->id;
-        } else if ($params['userid'] < 0) {
-            if (has_capability('local/shopping_cart:cashier', $context)) {
-                $userid = shopping_cart::return_buy_for_userid();
-            }
-        } else {
-            $userid = $params['userid'];
-        }
+        $userid = shopping_cart::get_userid_for_webservice((int)$params['userid'], $context);
 
         // We can't delete the fee item via webservice.
         if (
