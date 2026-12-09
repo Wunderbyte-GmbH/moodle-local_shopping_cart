@@ -1087,5 +1087,28 @@ function xmldb_local_shopping_cart_upgrade($oldversion) {
     // You will also have to create the db/install.xml file by using the XMLDB Editor.
     // Documentation for the XMLDB Editor can be found at {@link https://docs.moodle.org/dev/XMLDB_editor}.
 
+    if ($oldversion < 2026120900) {
+        // Refunds through the payment gateway while credits are disabled (#2637).
+        $table = new xmldb_table('local_shopping_cart_ledger');
+        $fields = [
+            new xmldb_field('refundid', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'multipliable'),
+            new xmldb_field('parentledgerid', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'refundid'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        if (!$dbman->table_exists('local_shopping_cart_refund')) {
+            $dbman->install_one_table_from_xmldb_file(
+                $CFG->dirroot . '/local/shopping_cart/db/install.xml',
+                'local_shopping_cart_refund'
+            );
+        }
+
+        // Shopping_cart savepoint reached.
+        upgrade_plugin_savepoint(true, 2026120900, 'local', 'shopping_cart');
+    }
+
     return true;
 }

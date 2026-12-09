@@ -26,6 +26,7 @@
 namespace local_shopping_cart;
 
 use local_shopping_cart\event\payment_confirmed;
+use local_shopping_cart\local\refund_manager;
 use local_shopping_cart\local\taskmanager;
 use local_shopping_cart\output\shoppingcart_history_list;
 
@@ -1619,11 +1620,12 @@ class shopping_cart {
             }
             $costcenter = $record->costcenter ?? "";
             if (shopping_cart_credits::credits_disabled()) {
-                // No credit: the amount is reported to the admins to be paid back (#2636).
+                // No credit: the amount goes back to the original payment method (#2637), or to the admins (#2636).
                 if ($customcredit > 0) {
-                    shopping_cart_credits::report_refund(
+                    refund_manager::request(
                         $userid,
                         $customcredit,
+                        $cancelationfee > 0 ? $cancelationfee : 0,
                         $currency,
                         $costcenter,
                         event\refund_required::REASON_CANCELLATION,
@@ -1652,6 +1654,19 @@ class shopping_cart {
             invoicenumber::assign_cancellation((int)$record->identifier, $originalidentifier);
 
             $context = context_system::instance();
+            // Payment account (seller) of the cancelled purchase, for observers such as a marketplace (#2637).
+            $saleaccountid = $DB->get_field_select(
+                'local_shopping_cart_ledger',
+                'accountid',
+                'identifier = :identifier AND itemid = :itemid AND componentname = :component AND paymentstatus = :success',
+                [
+                    'identifier' => $originalidentifier,
+                    'itemid' => $itemid,
+                    'component' => $componentname,
+                    'success' => LOCAL_SHOPPING_CART_PAYMENT_SUCCESS,
+                ],
+                IGNORE_MULTIPLE
+            );
                 // Trigger item deleted event.
                 $event = item_canceled::create([
                     'context' => $context,
@@ -1660,6 +1675,7 @@ class shopping_cart {
                     'other' => [
                         'itemid' => $itemid,
                         'component' => $componentname,
+                        'accountid' => $saleaccountid ? (int)$saleaccountid : null,
                     ],
                 ]);
 
@@ -1766,7 +1782,13 @@ class shopping_cart {
             $currency,
             $costcenter,
             event\refund_required::REASON_PARTIALREFUND,
-            ['componentname' => $component, 'area' => $area, 'itemid' => $itemid]
+            [
+                'componentname' => $component,
+                'area' => $area,
+                'itemid' => $itemid,
+                'identifier' => (int)($record->identifier ?? 0),
+                'itemname' => $record->itemname ?? $description,
+            ]
         );
         [$newcredit] = shopping_cart_credits::get_balance($userid, $costcenter);
 
@@ -2640,6 +2662,15 @@ class shopping_cart {
                     $dailysumrecord->paymentmethod = get_string('paymentmethodpartialrefund', 'local_shopping_cart');
                     $dailysumsdata['partialrefund'] = $dailysumrecord->dailysumformatted;
                     break;
+                case LOCAL_SHOPPING_CART_PAYMENT_METHOD_GATEWAY_REFUND:
+                case LOCAL_SHOPPING_CART_PAYMENT_METHOD_REFUNDED_EXTERNALLY:
+                    // Paid back (#2637): the price is negative, so it lowers the day's total; not cash of the cashier.
+                    $total += (float)$dailysumrecord->dailysum;
+                    $key = $dailysumrecord->payment == LOCAL_SHOPPING_CART_PAYMENT_METHOD_GATEWAY_REFUND
+                        ? 'gatewayrefund' : 'refundedexternally';
+                    $dailysumrecord->paymentmethod = get_string('paymentmethod' . $key, 'local_shopping_cart');
+                    $dailysumsdata[$key] = $dailysumrecord->dailysumformatted;
+                    break;
                 case LOCAL_SHOPPING_CART_PAYMENT_METHOD_SUBSCRIPTION_RENEWAL:
                     // Collected online by the provider: it raises the day's total but is not cash.
                     $total += (float)$dailysumrecord->dailysum;
@@ -2723,6 +2754,14 @@ class shopping_cart {
                         $dailysumrecord->dailysumformatted = format_float((float)$dailysumrecord->dailysum, 2);
                         $dailysumrecord->paymentmethod = get_string('paymentmethodpartialrefund', 'local_shopping_cart');
                         $dailysumsdata['currentcashier:partialrefund'] = $dailysumrecord->dailysumformatted;
+                        break;
+                    case LOCAL_SHOPPING_CART_PAYMENT_METHOD_GATEWAY_REFUND:
+                        $dailysumrecord->paymentmethod = get_string('paymentmethodgatewayrefund', 'local_shopping_cart');
+                        $dailysumsdata['currentcashier:gatewayrefund'] = $dailysumrecord->dailysumformatted;
+                        break;
+                    case LOCAL_SHOPPING_CART_PAYMENT_METHOD_REFUNDED_EXTERNALLY:
+                        $dailysumrecord->paymentmethod = get_string('paymentmethodrefundedexternally', 'local_shopping_cart');
+                        $dailysumsdata['currentcashier:refundedexternally'] = $dailysumrecord->dailysumformatted;
                         break;
                     case LOCAL_SHOPPING_CART_PAYMENT_METHOD_SUBSCRIPTION_RENEWAL:
                         $dailysumrecord->paymentmethod = get_string('paymentmethodsubscriptionrenewal', 'local_shopping_cart');

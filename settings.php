@@ -43,6 +43,13 @@ if ($hassiteconfig) {
         new lang_string('pluginname', 'local_shopping_cart')
     ));
     $ADMIN->add('local_shopping_cart', $settings);
+    // Open refunds while credits are disabled (#2637).
+    $ADMIN->add('local_shopping_cart', new admin_externalpage(
+        'local_shopping_cart_refunds',
+        new lang_string('refunds:title', 'local_shopping_cart'),
+        new moodle_url('/local/shopping_cart/refunds.php'),
+        'local/shopping_cart:cashier'
+    ));
 
     $paymentaccountrecords = helper::get_payment_accounts_to_manage(context_system::instance(), false);
 
