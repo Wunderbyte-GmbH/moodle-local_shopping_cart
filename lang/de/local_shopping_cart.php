@@ -720,6 +720,7 @@ $string['privacyheadingdescription'] = "Einstellungen in Verbindung mit den Mood
 $string['prolongedpaymenttime'] = 'Verlängerte Reservierungszeit nach Bezahlbeginn';
 $string['prolongedpaymenttime_desc'] = 'Möchten Sie, dass beim Start des Bezahlvorgangs der/die Artikel eine bestimmte Dauer im Warenkorb bzw. reserviert bleiben? Geben Sie diese Reservierungsdauer in Minuten an.';
 $string['pt'] = "Portugal";
+$string['purchasenamemore'] = '{$a->name} + {$a->more} weitere';
 $string['rebooking'] = 'Umbuchung';
 $string['rebookingalert'] = "Um umzubuchen fügen Sie bitte noch einen weiteren Artikel in Ihrem Einkaufswagen hinzu";
 $string['rebookingcredit'] = 'Umbuchungsgutschrift';

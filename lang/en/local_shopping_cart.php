@@ -785,6 +785,7 @@ $string['privacyheadingdescription'] = "Set behaviour related to the privacy set
 $string['prolongedpaymenttime'] = 'Extend reservation time after beginning of payment process';
 $string['prolongedpaymenttime_desc'] = 'Do you want the items to remain in the cart and reserved for a certain duration when the payment process starts? Specify this reservation duration in minutes.';
 $string['pt'] = "Portugal";
+$string['purchasenamemore'] = '{$a->name} + {$a->more} more';
 $string['rebooking'] = 'Rebooking';
 $string['rebookingalert'] = "To rebook, add another course to your cart";
 $string['rebookingcredit'] = 'Rebooking credit';

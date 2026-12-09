@@ -975,9 +975,18 @@ cart's gateway payment, else from the item's payment account (`seller_account::l
 a status read right after the onboarding return overwrote a newer `account.updated` ("active") with a stale
 "inactive" from the v2 account view; `get_account_status()` now takes transfers and payouts from the v1 account (the
 webhook's source; requirements and identity stay v2), and the hourly task `refresh_onboarding` reads every provider
-still pending (heals lost events). Open findings: requirements show raw Stripe field names; Checkout shows the item as
-"local_shopping_cart / main / <id>" and allows promotion codes; an e.U. is created as company. Payout not tested
-yet (needs #2650, settlements ignore refunds).
+still pending (heals lost events). Also fixed: requirements showed raw Stripe field names, and v1 keys (webhook)
+and v2 names (status read) never matched, so every switch mailed the provider again; `apply_status()` now stores
+topics (`requirement_topics`: company, business profile, personal, persons, document, bank account, terms, other),
+shown and mailed by name. Also fixed: Checkout showed the item as "local_shopping_cart / main / <id>";
+paygw_stripe now asks the owning component through the hook `purchase_description`, and the cart answers with its
+item names ("Yoga Basics + 2 more", fees only if nothing else is in the cart). Promotion codes are off in mode express
+(`allow_promotion_codes` false, `discounts` removed), because a code lowers the charge while the application fee and
+the payment row keep the full price; discounts go through the provider's cart coupons. An e.U. was created as company,
+so Stripe asked for managers and owners; an e.U. is a sole proprietorship, which Stripe registers as individual. The
+choice now reads "Individual or sole proprietorship (e.g. e.U.)" / "Company or association", and the provider form
+refuses "company" when legal name or form names an e.U. Payout not tested yet (needs #2650, settlements ignore
+refunds).
 
 **Pro go-live:** phase 7. All four plans (Q3) launch together; Premium and Business need their plan rows and
 feature flags in phase 7 as well.
