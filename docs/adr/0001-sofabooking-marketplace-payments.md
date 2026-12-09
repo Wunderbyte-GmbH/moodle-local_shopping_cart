@@ -546,8 +546,17 @@ As implemented (#2631):
   refunded application fee, Stripe error). The payment account is passed by the caller (the cart knows it from the
   ledger) because platform payments have no row in local_stripeconnect.
 - Express payments: charge from `local_stripeconnect_payment` (latest paid attempt), `reverse_transfer = true`,
-  `refund_application_fee` from the hook, `expand` of transfer reversal and application fee. Stripe reports the fee
-  refunded in total; each refund row stores its own part (difference to the stored refunds of the charge).
+  `refund_application_fee = false`, `expand` of transfer reversal and application fee.
+- Reworked 2026-12-09 after the plan decisions (#2661): the application fee has a plan part and a payment processing
+  part (marketplace settings `processingpct` / `processingfixed`, snapshot and `processing` on the settlement). The
+  hook `refund_application_fee` answers an amount in cents (refunded amount, fee already claimed as input);
+  local_marketplace answers the plan part pro rata to the refunded amount, capped at the plan fee not returned yet.
+  The answer, capped at the fee left at Stripe minus pending fee refunds, is returned by
+  `POST /v1/application_fees/{fee}/refunds` (`amount`, metadata `stripeconnect_refundid`, key `<key>-fee-<attempt>`).
+  A failed fee refund keeps the customer refund; the row stays `feestatus = pending` and the hourly task
+  `retry_fee_refunds` retries it, after looking for a lost attempt by its metadata. Failed customer refunds return no
+  fee. **To confirm in test mode (#2905): Stripe accepts a partial application fee refund on a destination charge.**
+  Known gap: a pending customer refund that fails later keeps the fee already returned (rare, SEPA/EPS only).
 - Platform payments: the PaymentIntent is found with the Stripe Search API by the metadata paygw_stripe sets
   (`component`, `paymentarea`, `itemid`, `status:'succeeded'`); plain refund. Search lags up to about a minute
   behind a new payment; works for payments made before local_stripeconnect was installed.
