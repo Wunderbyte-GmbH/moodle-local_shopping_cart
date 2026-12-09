@@ -69,6 +69,38 @@ final class seller_account {
     }
 
     /**
+     * Payment account a sold item's ledger row belongs to (seller of the sale, read by e.g. a marketplace).
+     *
+     * A gateway payment of the cart wins: its account is where the money went. Without one (cashier, credits)
+     * the item's own payment account is used. Items the cart creates itself carry no seller account.
+     *
+     * @param \stdClass $record Ledger record with itemid, componentname, area and identifier.
+     * @return int|null
+     */
+    public static function ledger_paymentaccountid(\stdClass $record): ?int {
+        global $DB;
+        $component = (string)($record->componentname ?? '');
+        if (empty($record->itemid) || $component === '' || $component === 'local_shopping_cart') {
+            return null;
+        }
+        if (!empty($record->identifier)) {
+            $payments = $DB->get_records(
+                'payments',
+                ['component' => 'local_shopping_cart', 'itemid' => (int)$record->identifier],
+                'id DESC',
+                'id, accountid',
+                0,
+                1
+            );
+            $payment = reset($payments);
+            if ($payment && (int)$payment->accountid > 0) {
+                return (int)$payment->accountid;
+            }
+        }
+        return self::item_paymentaccountid($component, (string)($record->area ?? ''), (int)$record->itemid);
+    }
+
+    /**
      * Payment account a cart is paid through: the account of its seller items.
      *
      * Items the cart creates itself (booking fee, rebooking credit…, component local_shopping_cart) carry no
