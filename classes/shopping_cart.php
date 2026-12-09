@@ -1964,6 +1964,10 @@ class shopping_cart {
         $id = null;
         switch ($record->paymentstatus) {
             case LOCAL_SHOPPING_CART_PAYMENT_SUCCESS:
+                // The seller of a sold item, so a marketplace can settle it (#2633, found in the sandbox test #2905).
+                if (empty($record->accountid)) {
+                    $record->accountid = seller_account::ledger_paymentaccountid($record);
+                }
                 // We add a check to make sure we prevent duplicates!
                 // If itemid is 0, we cannot do this check, as we always want to write cash transfer, cash transaction, etc.
                 if (

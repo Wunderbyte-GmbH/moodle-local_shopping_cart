@@ -564,7 +564,8 @@ As implemented (#2631):
   `POST /v1/application_fees/{fee}/refunds` (`amount`, metadata `stripeconnect_refundid`, key `<key>-fee-<attempt>`).
   A failed fee refund keeps the customer refund; the row stays `feestatus = pending` and the hourly task
   `retry_fee_refunds` retries it, after looking for a lost attempt by its metadata. Failed customer refunds return no
-  fee. **To confirm in test mode (#2905): Stripe accepts a partial application fee refund on a destination charge.**
+  fee. **Confirmed in the sandbox (#2905, 2026-12-09):** Stripe accepts a partial application fee refund on a
+  destination charge (25.00 € sale, fee 1.66 €, full refund returned 0.86 € commission, 0.80 € processing kept).
   Known gap: a pending customer refund that fails later keeps the fee already returned (rare, SEPA/EPS only).
 - Platform payments: the PaymentIntent is found with the Stripe Search API by the metadata paygw_stripe sets
   (`component`, `paymentarea`, `itemid`, `status:'succeeded'`); plain refund. Search lags up to about a minute
@@ -963,6 +964,20 @@ yet, due (open Express net), paid out (confirmed payouts), fees (commission + sm
 sales (Express and direct, with refunded amount from cart refund rows of #2637) and payouts, 25 per page, plus the
 Stripe Express dashboard link. Settlements do not record customer refunds yet, so the totals do not subtract them
 until #2650. No CSV export or filters yet.
+
+**Sandbox test (#2905, 2026-12-09):** Stripe sandbox "Connect Express Sofabooking AT"; dev sites without a public
+URL get events through `stripe listen`, whose signing secret is stored for both endpoints with
+`cli/register_webhooks.php --paymentaccountid=<platform> --listensecret=whsec_…`. Tested: Express onboarding,
+`account.updated`, Checkout as destination charge with application fee, settlement and statement page, cart
+cancellation refunded through Stripe with partial fee refund. Found and fixed: online sales did not write the seller
+account to the ledger (`accountid` empty, so no settlement); `add_record_to_ledger_table()` now fills it from the
+cart's gateway payment, else from the item's payment account (`seller_account::ledger_paymentaccountid()`). Also fixed:
+a status read right after the onboarding return overwrote a newer `account.updated` ("active") with a stale
+"inactive" from the v2 account view; `get_account_status()` now takes transfers and payouts from the v1 account (the
+webhook's source; requirements and identity stay v2), and the hourly task `refresh_onboarding` reads every provider
+still pending (heals lost events). Open findings: requirements show raw Stripe field names; Checkout shows the item as
+"local_shopping_cart / main / <id>" and allows promotion codes; an e.U. is created as company. Payout not tested
+yet (needs #2650, settlements ignore refunds).
 
 **Pro go-live:** phase 7. All four plans (Q3) launch together; Premium and Business need their plan rows and
 feature flags in phase 7 as well.
