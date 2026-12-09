@@ -957,6 +957,13 @@ without local_marketplace keep working at every step (section 4).
 collection at onboarding (#2654; the yearly report can follow before the first reporting deadline). Legal review of
 Q6 and the provider terms (#2658) must be done before live keys are used.
 
+**Basic dashboard as implemented (#2652, 2026-12-09):** read-only page `local/marketplace/statement.php?courseid=…`
+(provider course › More › Statement; admins via the provider list). Four totals from settlements and payouts: not due
+yet, due (open Express net), paid out (confirmed payouts), fees (commission + small-payout fee entries). Below, all
+sales (Express and direct, with refunded amount from cart refund rows of #2637) and payouts, 25 per page, plus the
+Stripe Express dashboard link. Settlements do not record customer refunds yet, so the totals do not subtract them
+until #2650. No CSV export or filters yet.
+
 **Pro go-live:** phase 7. All four plans (Q3) launch together; Premium and Business need their plan rows and
 feature flags in phase 7 as well.
 
