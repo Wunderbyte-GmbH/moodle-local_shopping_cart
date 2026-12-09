@@ -32,4 +32,9 @@ $callbacks = [
         'callback' => 'local_shopping_cart\local\guestcheckout::after_config',
         'priority' => 0,
     ],
+    [
+        // Names the cart in Stripe Checkout instead of "local_shopping_cart / main / <id>" (#2905).
+        'hook' => \paygw_stripe\hook\purchase_description::class,
+        'callback' => [\local_shopping_cart\local\purchase_name::class, 'stripe_purchase_description'],
+    ],
 ];
