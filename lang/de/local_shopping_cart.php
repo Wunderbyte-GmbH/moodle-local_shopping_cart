@@ -232,6 +232,9 @@ $string['confirmcancelallbody'] = 'Möchten Sie den Kauf für alle aktuellen Kä
     Folgende Nutzer:innen erhalten den Kaufpreis zurück:
     {$a->userlist}
     Sie können unten die Bearbeitungsgebühr anführen. Diese wird von der rückerstatteten Summe abgezogen.';
+$string['confirmcancelallbodyfull'] = 'Möchten Sie diese Buchungsoption wirklich für alle Käufer:innen stornieren?
+    Folgende Nutzer:innen erhalten den vollen Kaufpreis zurück:
+    {$a->userlist}';
 $string['confirmcancelbody'] = 'Möchten Sie diesen Kauf wirklich stornieren? Das lässt sich nicht rückgängig machen.
  Der/die Käufer bekommt den Kaufpreis {$a->price} {$a->currency} abzüglich der Stornierungsgebühr von {$a->cancelationfee} {$a->currency} gutgeschrieben.';
 $string['confirmcancelbodyconsumption'] = 'Möchten Sie diesen Kauf wirklich stornieren? Das lässt sich nicht rückgängig machen.

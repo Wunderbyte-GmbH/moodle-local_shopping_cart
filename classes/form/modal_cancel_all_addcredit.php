@@ -55,6 +55,7 @@ class modal_cancel_all_addcredit extends dynamic_form {
         if (!$bookedusers = shopping_cart_history::get_user_list_for_option($itemid, $componentname, $area)) {
             $bookedusers = [];
         }
+        $fullrefund = self::refunded_by_other_plugin((int)$itemid, $componentname, $area);
 
         $data = new stdClass();
 
@@ -62,7 +63,7 @@ class modal_cancel_all_addcredit extends dynamic_form {
         $quotapercentage = get_config('local_shopping_cart', 'calculateconsumationfixedpercentage');
         foreach ($bookedusers as $user) {
             $content = "$user->firstname $user->lastname $user->email, $user->price $user->currency";
-            if (isset($quotapercentage) && $quotapercentage > 0) {
+            if (!$fullrefund && isset($quotapercentage) && $quotapercentage > 0) {
                 $content .= " (-$quotapercentage%)";
             }
             $list .= html_writer::tag('li', $content);
@@ -88,6 +89,10 @@ class modal_cancel_all_addcredit extends dynamic_form {
         $mform->addElement('hidden', 'area', $area);
         $mform->setType('area', PARAM_TEXT);
 
+        if ($fullrefund) {
+            $mform->addElement('static', 'bodytext', '', get_string('confirmcancelallbodyfull', 'local_shopping_cart', $data));
+            return;
+        }
         $mform->addElement('static', 'bodytext', '', get_string('confirmcancelallbody', 'local_shopping_cart', $data));
 
         $mform->addElement('float', 'cancelationfee', get_string('cancelationfee', 'local_shopping_cart'));
@@ -116,6 +121,12 @@ class modal_cancel_all_addcredit extends dynamic_form {
     public function process_dynamic_submission() {
 
         $data = $this->get_data();
+
+        if (self::refunded_by_other_plugin((int)$data->itemid, $data->componentname, $data->area)) {
+            // The plugin pays every buyer the full price back when the option is cancelled, e.g. a marketplace (#2650).
+            booking_option::cancelbookingoption((int)$data->itemid);
+            return $data;
+        }
 
         $bookedusers = shopping_cart_history::get_user_list_for_option($data->itemid, $data->componentname, $data->area);
 
@@ -166,6 +177,27 @@ class modal_cancel_all_addcredit extends dynamic_form {
         }
 
         return $data;
+    }
+
+    /**
+     * Whether another plugin pays the buyers back when this booking option is cancelled (hook of mod_booking).
+     *
+     * @param int $itemid
+     * @param string $componentname
+     * @param string $area
+     * @return bool
+     */
+    private static function refunded_by_other_plugin(int $itemid, string $componentname, string $area): bool {
+        if (
+            $componentname !== 'mod_booking'
+            || $area !== 'option'
+            || !class_exists(\mod_booking\hook\option_cancel_refund::class)
+        ) {
+            return false;
+        }
+        $settings = \mod_booking\singleton_service::get_instance_of_booking_option_settings($itemid);
+        return !empty($settings->cmid)
+            && \mod_booking\hook\option_cancel_refund::is_handled_for($itemid, \context_module::instance($settings->cmid));
     }
 
     /**

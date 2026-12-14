@@ -522,6 +522,23 @@ status is derived, not stored.
    computed "can sell" rule (section 6.4). The provider is reminded before the block.
 5. **Write-off:** only platform admins (system capability `local/marketplace:writeoffdebt`), reason required.
 
+**As implemented (#2650 part 3, 2026-12-14; replaces the lists above where they differ):**
+- Sources: `external_refund` (a customer of an online sale was paid back by hand, "Refunded externally" in the cart) and
+  `manual` (entered by an admin). Dispute sources come with #2651. Methods: `offset`, `paid`, `writeoff`; `invoice`
+  comes with #2653.
+- Amount of an `external_refund` debt = refunded amount − plan part of the commission, i.e. what a refund through Stripe
+  would have cost the provider (25.00 − 0.86 = 24.14). What was already reversed at Stripe is recorded as refund and is
+  no debt. The settlement keeps its net, because the money is still in the provider's Stripe balance.
+- Offset: `payout_release` calls `debt_recovery::collect()` before each payout. Source order: the debt's own sale (even
+  if not due), then due sales, oldest first; never more than the available balance, never from other sales that are not
+  due. Each reversal gets the settlement entry `debt_offset`, so ledger and Stripe balance stay equal. While a debt is
+  open and due money is left, no payout is made.
+- Idempotency: the `debt_payment` row is stored as `pending` first, key `marketplace-debtpayment-<row>`. No answer →
+  the same row is repeated in the next run; refused → row deleted, `attempts` + 1, admins are told at the third time.
+- Due date = creation + `debtdays` (default 30), fixed at creation. Sales block when overdue debts exceed
+  `debtthreshold` (default 50 EUR). The contact person is reminded 7 days before (task `remind_debts`, daily).
+- Confirmed by automated tests with simulated Stripe answers only; sandbox test open.
+
 ### 6.10 local_stripeconnect tables
 
 paygw_stripe's own tables (`paygw_stripe_checkout_sessions`, `_customers`, `_products`, `_webhooks`,
@@ -797,7 +814,9 @@ As implemented (#2649, 2026-12-07):
   fee is retained in full: settlements released, row `paid` with amount 0, no Stripe payout.
 - An early payout on the provider's request is left for the dashboard (#2652). EUR only; the fee rules belong in the
   provider terms (#2658).
-- Debt offset is left for #2650/#2651 (no debt table yet).
+- Refund netting (#2650, 2026-12-11): a settlement whose entries sum below zero (rest of a full refund, refund after
+  the payout) is taken from the next payout first; sales cover the debt oldest first, an uncovered rest stays open.
+  Own debt rows for what Stripe cannot recover: 6.9, taken back before the payout.
 
 ### 7.3 Refund
 
@@ -864,6 +883,14 @@ entry for the dashboard and DAC7.
 
 **Provider cancels an option:** `bookingoption_cancelled` (5.3) → local_marketplace requests a full refund (q = 1)
 for every buyer through local_shopping_cart; the costs follow the plan rules above (#2650).
+
+As implemented (#2650, 2026-12-14): providers cancel their own options and admins all (Georg's choice). The cart's
+dialog (cashier only, deducts a cancellation fee) must not decide here, so mod_booking asks the new hook
+`option_cancel_refund(optionid, context)`. If a plugin answers `set_handled()`, the option list opens mod_booking's own
+dialog (reason only), and the cart dialog, still opened by other lists, shows no fee and refunds nothing itself.
+local_marketplace answers for options in a provider's course or with a settlement, the same rule its observer of
+`bookingoption_cancelled` uses. The role "Provider" gets `mod/booking:cancelownoption`.
+Confirmed in the sandbox on 2026-12-14 (cart 610: 25.00 refunded and reversed, 0.86 of the 1.66 fee returned).
 
 ### 7.4 Dispute
 
@@ -985,8 +1012,30 @@ item names ("Yoga Basics + 2 more", fees only if nothing else is in the cart). P
 the payment row keep the full price; discounts go through the provider's cart coupons. An e.U. was created as company,
 so Stripe asked for managers and owners; an e.U. is a sole proprietorship, which Stripe registers as individual. The
 choice now reads "Individual or sole proprietorship (e.g. e.U.)" / "Company or association", and the provider form
-refuses "company" when legal name or form names an e.U. Payout not tested yet (needs #2650, settlements ignore
-refunds).
+refuses "company" when legal name or form names an e.U. Payout not tested yet (after #2650).
+
+**Refunds in settlements as implemented (#2650 part 1+2, 2026-12-11):** local_marketplace observes `item_refunded`
+and records on the sale's settlement an entry `refund` (−amount reversed from the transfer, from
+`local_stripeconnect_refund.reversedamount`) and `commission_refund` (+plan fee returned, `feeamount`); reference is
+the Stripe refund id (or `cartrefund-<row>` for refunds outside Stripe), so a repeated event records nothing new.
+Direct sales get only the `refund` entry. A pending sale refunded in full becomes `refunded` (statement state
+"Refunded"). Negative settlements (the processing part a full refund leaves, or a refund after the payout) are
+returned first by `settlement_service::due()` / `offsets()`; `release()` covers them with the sales of the payout,
+oldest first, partially if needed; refunded or paid-out settlements keep their status and payout, `reopen()` also
+reverses the offset entries of a returned payout. Statement totals subtract refunds; negative rests count as due;
+returned commission lowers the fees. Option cancellation: local_marketplace observes `bookingoption_cancelled`; for
+options with marketplace sales it calls the new `shopping_cart::cancel_purchases_of_item()`, which cancels every
+successful purchase without permission, deadline or component callback and pays the full open price back (refund
+row when credits are off). The shared tail of `cancel_purchase()` moved to `book_cancellation()`. Debt rows:
+see 6.9. Cart cancellation confirmed in the sandbox on 2026-12-14 (25.00 reversed, 0.86 of the
+1.66 fee returned).
+
+**Refund after a lost checkout webhook (#2650, 2026-12-14):** the sandbox test showed a payment row still `open`
+because `checkout.session.completed` never arrived. `refund_service` then took the payment for a platform payment and
+would have refunded it without `reverse_transfer`, at the platform's cost. Now the PaymentIntent found by metadata is
+checked: if it belongs to a connected account, the row is completed first (ids, `succeeded`, or `disputed`) and the
+refund runs as express refund. Without a fitting row the refund fails (retries, then admin notice) instead of running
+plainly. An open checkout younger than a day that Stripe's search does not know yet also fails and is retried.
 
 **Pro go-live:** phase 7. All four plans (Q3) launch together; Premium and Business need their plan rows and
 feature flags in phase 7 as well.
