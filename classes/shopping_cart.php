@@ -1661,68 +1661,16 @@ class shopping_cart {
                 $cancelationfee = $cancelationfee + $customcredit;
                 $customcredit = 0;
             }
-            $costcenter = $record->costcenter ?? "";
-            if (shopping_cart_credits::credits_disabled()) {
-                // No credit: the amount goes back to the original payment method (#2637), or to the admins (#2636).
-                if ($customcredit > 0) {
-                    refund_manager::request(
-                        $userid,
-                        $customcredit,
-                        $cancelationfee > 0 ? $cancelationfee : 0,
-                        $currency,
-                        $costcenter,
-                        event\refund_required::REASON_CANCELLATION,
-                        (array)$record
-                    );
-                }
-                $customcredit = 0.0;
-                [$newcredit] = shopping_cart_credits::get_balance($userid, $costcenter);
-            } else {
-                [$newcredit] = shopping_cart_credits::add_credit($userid, $customcredit, $currency, $costcenter);
-            }
-
-            // We also need to insert a record into the ledger table.
-            // GH-122 - Cancellations need their own identifier, so they can have their own receipts.
-            $originalidentifier = (int)($record->identifier ?? 0);
-            $record->identifier = shopping_cart_history::create_unique_cart_identifier($userid);
-            // Add the prefix and annotation.
-            $record->itemname = get_string('canceled', 'local_shopping_cart') . " - " . $record->itemname;
-            $record->annotation = get_string('canceled', 'local_shopping_cart');
-            $record->credits = $customcredit;
-            $record->fee = $cancelationfee > 0 ? $cancelationfee : 0;
-            $record->schistoryid = $historyid;
-            self::add_record_to_ledger_table($record);
-
-            // An invoiced purchase gets a cancellation invoice from the same sequence; the invoice stays (#2634).
-            invoicenumber::assign_cancellation((int)$record->identifier, $originalidentifier);
-
-            $context = context_system::instance();
-            // Payment account (seller) of the cancelled purchase, for observers such as a marketplace (#2637).
-            $saleaccountid = $DB->get_field_select(
-                'local_shopping_cart_ledger',
-                'accountid',
-                'identifier = :identifier AND itemid = :itemid AND componentname = :component AND paymentstatus = :success',
-                [
-                    'identifier' => $originalidentifier,
-                    'itemid' => $itemid,
-                    'component' => $componentname,
-                    'success' => LOCAL_SHOPPING_CART_PAYMENT_SUCCESS,
-                ],
-                IGNORE_MULTIPLE
+            $newcredit = self::book_cancellation(
+                $record,
+                $userid,
+                (int)$historyid,
+                $itemid,
+                $componentname,
+                $customcredit,
+                $cancelationfee > 0 ? $cancelationfee : 0,
+                $currency
             );
-                // Trigger item deleted event.
-                $event = item_canceled::create([
-                    'context' => $context,
-                    'userid' => $USER->id,
-                    'relateduserid' => $userid,
-                    'other' => [
-                        'itemid' => $itemid,
-                        'component' => $componentname,
-                        'accountid' => $saleaccountid ? (int)$saleaccountid : null,
-                    ],
-                ]);
-
-                $event->trigger();
         }
 
         return [
@@ -1730,6 +1678,134 @@ class shopping_cart {
             'error' => $error,
             'credit' => $newcredit,
         ];
+    }
+
+    /**
+     * Books a cancelled purchase: money back (credit, or refund when credits are off), ledger row, cancellation
+     * invoice and event item_canceled. The history row must already be cancelled.
+     *
+     * @param stdClass $record Cancelled history row.
+     * @param int $userid Buyer.
+     * @param int $historyid
+     * @param int $itemid
+     * @param string $componentname
+     * @param float $refund Amount the buyer gets back.
+     * @param float $cancelationfee Fee kept.
+     * @param string $currency
+     * @return float The buyer's credit balance afterwards.
+     */
+    private static function book_cancellation(
+        stdClass $record,
+        int $userid,
+        int $historyid,
+        int $itemid,
+        string $componentname,
+        float $refund,
+        float $cancelationfee,
+        string $currency
+    ): float {
+        global $DB, $USER;
+        $costcenter = $record->costcenter ?? "";
+        if (shopping_cart_credits::credits_disabled()) {
+            // No credit: the amount goes back to the original payment method (#2637), or to the admins (#2636).
+            if ($refund > 0) {
+                refund_manager::request(
+                    $userid,
+                    $refund,
+                    $cancelationfee,
+                    $currency,
+                    $costcenter,
+                    event\refund_required::REASON_CANCELLATION,
+                    (array)$record
+                );
+            }
+            $refund = 0.0;
+            [$newcredit] = shopping_cart_credits::get_balance($userid, $costcenter);
+        } else {
+            [$newcredit] = shopping_cart_credits::add_credit($userid, $refund, $currency, $costcenter);
+        }
+
+        // We also need to insert a record into the ledger table.
+        // GH-122 - Cancellations need their own identifier, so they can have their own receipts.
+        $originalidentifier = (int)($record->identifier ?? 0);
+        $record->identifier = shopping_cart_history::create_unique_cart_identifier($userid);
+        // Add the prefix and annotation.
+        $record->itemname = get_string('canceled', 'local_shopping_cart') . " - " . $record->itemname;
+        $record->annotation = get_string('canceled', 'local_shopping_cart');
+        $record->credits = $refund;
+        $record->fee = $cancelationfee;
+        $record->schistoryid = $historyid;
+        self::add_record_to_ledger_table($record);
+
+        // An invoiced purchase gets a cancellation invoice from the same sequence; the invoice stays (#2634).
+        invoicenumber::assign_cancellation((int)$record->identifier, $originalidentifier);
+
+        // Payment account (seller) of the cancelled purchase, for observers such as a marketplace (#2637).
+        $saleaccountid = $DB->get_field_select(
+            'local_shopping_cart_ledger',
+            'accountid',
+            'identifier = :identifier AND itemid = :itemid AND componentname = :component AND paymentstatus = :success',
+            [
+                'identifier' => $originalidentifier,
+                'itemid' => $itemid,
+                'component' => $componentname,
+                'success' => LOCAL_SHOPPING_CART_PAYMENT_SUCCESS,
+            ],
+            IGNORE_MULTIPLE
+        );
+        item_canceled::create([
+            'context' => context_system::instance(),
+            'userid' => $USER->id,
+            'relateduserid' => $userid,
+            'other' => [
+                'itemid' => $itemid,
+                'component' => $componentname,
+                'accountid' => $saleaccountid ? (int)$saleaccountid : null,
+            ],
+        ])->trigger();
+        return (float)$newcredit;
+    }
+
+    /**
+     * The seller called the item off: every successful purchase of it is cancelled and paid back in full.
+     *
+     * Server side and component initiated, so there is no permission or deadline check and no callback to the
+     * component (it removes its bookings itself). Used by local_marketplace when a provider cancels a booking
+     * option (#2650).
+     *
+     * @param string $componentname
+     * @param string $area
+     * @param int $itemid
+     * @return int Number of purchases cancelled.
+     */
+    public static function cancel_purchases_of_item(string $componentname, string $area, int $itemid): int {
+        global $DB;
+        $rows = $DB->get_records('local_shopping_cart_history', [
+            'componentname' => $componentname,
+            'area' => $area,
+            'itemid' => $itemid,
+            'paymentstatus' => LOCAL_SHOPPING_CART_PAYMENT_SUCCESS,
+        ], 'id', 'id, userid');
+        $cancelled = 0;
+        foreach ($rows as $row) {
+            $result = shopping_cart_history::cancel_purchase($itemid, (int)$row->userid, $componentname, $area, (int)$row->id);
+            if (empty($result[0])) {
+                continue;
+            }
+            [, , $refund, $currency, $record] = $result;
+            self::book_cancellation(
+                $record,
+                (int)$row->userid,
+                (int)$row->id,
+                $itemid,
+                $componentname,
+                (float)$refund,
+                0.0,
+                (string)$currency
+            );
+            $cancelled++;
+        }
+        return $cancelled;
     }
 
     /**

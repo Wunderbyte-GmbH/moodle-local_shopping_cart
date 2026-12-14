@@ -231,6 +231,9 @@ $string['confirmcancelallbody'] = 'Do you really want to cancel this purchase fo
  The following users will get their money back as credit:
  {$a->userlist}
  You can specify the cancelation fee below. It will be deduced from the original purchase price.';
+$string['confirmcancelallbodyfull'] = 'Do you really want to cancel this booking option for all buyers?
+ The following users will get the full price back:
+ {$a->userlist}';
 $string['confirmcancelbody'] = 'Do you really want to cancel this purchase? It can\'t be undone.
  The user who purchased will get his money back of which the cancellation fee will be subtracted.';
 $string['confirmcancelbodyconsumption'] = 'Do you really want to cancel this purchase? It can\'t be undone.
