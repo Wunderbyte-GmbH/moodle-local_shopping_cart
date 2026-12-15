@@ -43,7 +43,10 @@ $string['additionalconditions'] = "Zusätzliche Konditionen";
 $string['additionalconditions:description'] = "Sie können hier z.B. ein PDF verlinken. Für Übersetzungen verwenden Sie die
  <a href='https://docs.moodle.org/402/de/Multi-language_content_filter' target='_blank'>Moodle Sprachfilter</a>.";
 $string['additonalcashiersection'] = 'Text für den Kassa-Bereich';
-$string['additonalcashiersection:description'] = 'HTML Shortcodes oder Buchungsoptionen für den Kassabereich hinzufügen';
+$string['additonalcashiersection:description'] = 'HTML Shortcodes oder Buchungsoptionen für den Kassabereich hinzufügen. Der Wert muss mindestens einen gültigen Shortcode enthalten, z.B. [allbookingoptions search=1 sort=1 filter=1 all=1] oder [courselist]. Andernfalls wird an der Kassa der Standardwert zusammen mit einer Warnung angezeigt.';
+$string['additonalcashiersection:invalid'] = 'Die Einstellung "local_shopping_cart | additonalcashiersection" enthält keinen gültigen Shortcode, daher wird stattdessen der Standardwert <code>{$a->default}</code> angezeigt. Bitte <a href="{$a->url}">ändern Sie den Wert der Einstellung</a>.';
+$string['additonalcashiersection:nofilter'] = 'Das Plugin "Shortcodes" (filter_shortcodes) ist nicht installiert. Die Einstellung "local_shopping_cart | additonalcashiersection" benötigt es, um hier die Liste der verkaufbaren Artikel anzuzeigen.';
+$string['additonalcashiersection:nofilterinstall'] = '<a href="{$a}" target="_blank" rel="noopener noreferrer">Plugin filter_shortcodes installieren</a>.';
 $string['addon'] = 'Zusätzliche Zeit festlegen';
 $string['addon:description'] = 'Zeit, die zur Ablaufzeit hinzugefügt wird, nachdem der Checkout-Prozess gestartet wurde';
 $string['addresses:addnew'] = 'Neue Adresse eingeben';

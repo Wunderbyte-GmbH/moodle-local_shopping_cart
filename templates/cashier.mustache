@@ -93,6 +93,7 @@
        ],
        "canpayback":true,
        "additonalcashiersection":"<div class=\"text_to_html\">..<\/div>",
+       "additonalcashiersectionwarning":"",
        "wwwroot":"http:\/\/localhost\/400_moodle",
        "users":"[\"Caldwell Illana (Illana.Caldwell@mailinator.com) vatnr:512\", \"Ferguson Desirae (Desirae.Ferguson@mailinator.com) vatnr:768\"]",
        "mail":"Graiden.Faulkner@mailinator.com",
@@ -150,6 +151,11 @@
                                 <a class="btn btn-primary" id="checkout-btn" data-toggle="tab" data-bs-toggle="tab" href="#checkout" role="button" aria-controls="checkout">{{#str}}
                                     checkout, local_shopping_cart {{/str}}</a>
                             </div>
+                            {{#additonalcashiersectionwarning}}
+                                <div class="alert alert-warning mt-2" role="alert" data-region="additonalcashiersection-warning">
+                                    {{{additonalcashiersectionwarning}}}
+                                </div>
+                            {{/additonalcashiersectionwarning}}
                             <p class="additonalcashiersection">
                                 {{#additonalcashiersection}}
                                     {{{additonalcashiersection}}}

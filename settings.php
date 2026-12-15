@@ -25,6 +25,7 @@
 
 use core_payment\helper;
 use local_shopping_cart\admin_setting_taxcategories;
+use local_shopping_cart\local\cashier_section;
 use local_shopping_cart\local\checkout_process\items_helper\vatnumberhelper;
 use local_shopping_cart\shopping_cart;
 use local_shopping_cart\utils\wb_payment;
@@ -314,19 +315,9 @@ if ($hassiteconfig) {
     $settings->add(
         new admin_setting_confightmleditor(
             'local_shopping_cart/additonalcashiersection',
-            new lang_string('additonalcashiersection', 'local_shopping_cart'),
-            new lang_string('additonalcashiersection:description', 'local_shopping_cart'),
-            '..',
-            PARAM_RAW
-        )
-    );
-
-    $settings->add(
-        new admin_setting_confightmleditor(
-            'local_shopping_cart/additonalcashiersection',
             get_string('additonalcashiersection', 'local_shopping_cart'),
             get_string('additonalcashiersection:description', 'local_shopping_cart'),
-            '..',
+            cashier_section::DEFAULTVALUE,
             PARAM_RAW
         )
     );

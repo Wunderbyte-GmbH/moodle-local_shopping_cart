@@ -24,6 +24,7 @@
  */
 
 use local_shopping_cart\form\dynamic_select_users;
+use local_shopping_cart\local\cashier_section;
 use local_shopping_cart\output\cashier;
 use local_shopping_cart\output\shoppingcart_history_list;
 use local_shopping_cart\shopping_cart;
@@ -67,7 +68,9 @@ if (
     has_capability('local/shopping_cart:cashier', $context)
     && !empty($userid)
 ) {
-    $data['additonalcashiersection'] = format_text(get_config('local_shopping_cart', 'additonalcashiersection'));
+    // A value without a valid shortcode is replaced by the default, with a warning that names the setting.
+    $data['additonalcashiersection'] = format_text(cashier_section::get_text());
+    $data['additonalcashiersectionwarning'] = cashier_section::get_warning();
 }
 
 $data['userid'] = $userid;
