@@ -52,6 +52,15 @@ class cashier_section {
      */
     public const FILTERURL = 'https://marketplace.moodle.com/plugins/filter_shortcodes';
 
+    /** @var string filter_shortcodes is not installed */
+    public const FILTER_MISSING = 'missing';
+
+    /** @var string filter_shortcodes is installed, but not active in the system context */
+    public const FILTER_DISABLED = 'disabled';
+
+    /** @var string filter_shortcodes is installed and active in the system context */
+    public const FILTER_ACTIVE = 'active';
+
     /**
      * The text to show in the section, before it is formatted.
      *
@@ -73,18 +82,20 @@ class cashier_section {
     }
 
     /**
-     * The warning to show above the section, empty when there is nothing to warn about:
+     * The warning to show above the section, empty when there is nothing to warn about. Only the
+     * first one that applies is shown, as each of them has to be solved before the next one matters:
      * - filter_shortcodes is not installed, so no shortcode is turned into a list. Admins get a link
      *   to the plugin, as only they can install it.
+     * - filter_shortcodes is installed, but not enabled. Admins get a link to "Manage filters".
      * - the stored value contains no valid shortcode, with a link to the setting.
      *
      * @return string HTML
      */
     public static function get_warning(): string {
-        $filterinstalled = self::shortcodes_filter_installed();
+        $filterstate = self::shortcodes_filter_state();
         return self::build_warning(
-            $filterinstalled,
-            $filterinstalled && self::is_invalid(),
+            $filterstate,
+            $filterstate !== self::FILTER_MISSING && self::is_invalid(),
             has_capability('moodle/site:config', context_system::instance())
         );
     }
@@ -93,16 +104,24 @@ class cashier_section {
      * Builds the warning from the facts it depends on. It does not look at the site itself,
      * so every case can be tested, also the missing plugin on a site that has it.
      *
-     * @param bool $filterinstalled whether filter_shortcodes is installed
+     * @param string $filterstate one of the FILTER_ constants
      * @param bool $invalid whether the stored value contains no valid shortcode
-     * @param bool $canconfigure whether the user can install plugins (gets the link to the plugin)
+     * @param bool $canconfigure whether the user can install and enable plugins (gets the links to do so)
      * @return string HTML, empty when there is nothing to warn about
      */
-    public static function build_warning(bool $filterinstalled, bool $invalid, bool $canconfigure): string {
-        if (!$filterinstalled) {
+    public static function build_warning(string $filterstate, bool $invalid, bool $canconfigure): string {
+        if ($filterstate === self::FILTER_MISSING) {
             $warning = get_string('additonalcashiersection:nofilter', 'local_shopping_cart');
             if ($canconfigure) {
                 $warning .= ' ' . get_string('additonalcashiersection:nofilterinstall', 'local_shopping_cart', self::FILTERURL);
+            }
+            return $warning;
+        }
+        if ($filterstate === self::FILTER_DISABLED) {
+            $warning = get_string('additonalcashiersection:filterdisabled', 'local_shopping_cart');
+            if ($canconfigure) {
+                $url = new moodle_url('/admin/filters.php');
+                $warning .= ' ' . get_string('additonalcashiersection:filterenable', 'local_shopping_cart', $url->out());
             }
             return $warning;
         }
@@ -118,6 +137,24 @@ class cashier_section {
             'url' => $url->out(),
             'default' => s(self::DEFAULTVALUE),
         ]);
+    }
+
+    /**
+     * The state of the plugin filter_shortcodes for the cashier's desk: missing, installed but
+     * not enabled, or active.
+     *
+     * The cashier's desk formats its text in the system context, so the filter has to be active
+     * there. That is only the case with the state "On" in "Manage filters": "Disabled" switches it
+     * off everywhere, and "Off, but available" only lets courses and activities switch it on.
+     *
+     * @return string one of the FILTER_ constants
+     */
+    public static function shortcodes_filter_state(): string {
+        if (!self::shortcodes_filter_installed()) {
+            return self::FILTER_MISSING;
+        }
+        $active = filter_get_active_in_context(context_system::instance());
+        return isset($active['shortcodes']) ? self::FILTER_ACTIVE : self::FILTER_DISABLED;
     }
 
     /**

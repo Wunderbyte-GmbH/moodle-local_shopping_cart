@@ -52,6 +52,8 @@ final class cashier_section_test extends advanced_testcase {
         ) {
             $this->markTestSkipped('filter_shortcodes with the shortcode allbookingoptions (mod_booking) is needed.');
         }
+        // The filter is active on the site, the tests of the other states switch it off themselves.
+        filter_set_global_state('shortcodes', TEXTFILTER_ON);
     }
 
     /**
@@ -145,22 +147,68 @@ final class cashier_section_test extends advanced_testcase {
     public function test_warning_for_missing_filter_plugin(): void {
         $marketplace = 'https://marketplace.moodle.com/plugins/filter_shortcodes';
 
-        $admin = cashier_section::build_warning(false, false, true);
+        $admin = cashier_section::build_warning(cashier_section::FILTER_MISSING, false, true);
         $this->assertStringContainsString('filter_shortcodes', $admin);
         $this->assertStringContainsString('href="' . $marketplace . '"', $admin);
 
-        $cashier = cashier_section::build_warning(false, false, false);
+        $cashier = cashier_section::build_warning(cashier_section::FILTER_MISSING, false, false);
         $this->assertStringContainsString('filter_shortcodes', $cashier);
         $this->assertStringNotContainsString('<a ', $cashier);
         $this->assertStringNotContainsString('marketplace', $cashier);
 
         // The missing plugin comes first: the setting cannot be judged without it.
-        $this->assertSame($admin, cashier_section::build_warning(false, true, true));
+        $this->assertSame($admin, cashier_section::build_warning(cashier_section::FILTER_MISSING, true, true));
         $this->assertStringNotContainsString('#admin-additonalcashiersection', $admin);
 
         // With the plugin, there is no such warning.
-        $this->assertSame('', cashier_section::build_warning(true, false, true));
-        $this->assertStringNotContainsString('marketplace', cashier_section::build_warning(true, true, true));
+        $this->assertSame('', cashier_section::build_warning(cashier_section::FILTER_ACTIVE, false, true));
+        $invalid = cashier_section::build_warning(cashier_section::FILTER_ACTIVE, true, true);
+        $this->assertStringNotContainsString('marketplace', $invalid);
+    }
+
+    /**
+     * The filter is installed, but not active in the system context: the warning says so,
+     * and only admins get the link to "Manage filters".
+     *
+     * @param int $state the global state of the filter
+     */
+    #[DataProvider('inactive_filter_states_provider')]
+    public function test_warning_for_disabled_filter_plugin(int $state): void {
+        set_config('additonalcashiersection', cashier_section::DEFAULTVALUE, 'local_shopping_cart');
+        $this->setAdminUser();
+        $this->assertSame(cashier_section::FILTER_ACTIVE, cashier_section::shortcodes_filter_state());
+        $this->assertSame('', cashier_section::get_warning());
+
+        filter_set_global_state('shortcodes', $state);
+        $this->assertSame(cashier_section::FILTER_DISABLED, cashier_section::shortcodes_filter_state());
+
+        $admin = cashier_section::get_warning();
+        $this->assertStringContainsString('not enabled', $admin);
+        $this->assertStringContainsString('/admin/filters.php"', $admin);
+        // It is not the warning of the missing plugin or of the invalid value.
+        $this->assertStringNotContainsString('marketplace', $admin);
+        $this->assertStringNotContainsString('#admin-additonalcashiersection', $admin);
+
+        $this->setUser($this->getDataGenerator()->create_user());
+        $cashier = cashier_section::get_warning();
+        $this->assertStringContainsString('not enabled', $cashier);
+        $this->assertStringNotContainsString('<a ', $cashier);
+
+        // The disabled filter comes before an invalid value.
+        set_config('additonalcashiersection', '..', 'local_shopping_cart');
+        $this->assertSame($cashier, cashier_section::get_warning());
+    }
+
+    /**
+     * The global states in which the filter does not work at the cashier's desk.
+     *
+     * @return array
+     */
+    public static function inactive_filter_states_provider(): array {
+        return [
+            'disabled' => [TEXTFILTER_DISABLED],
+            'off, but available' => [TEXTFILTER_OFF],
+        ];
     }
 
     /**

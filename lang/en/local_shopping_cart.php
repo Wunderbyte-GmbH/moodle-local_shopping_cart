@@ -43,6 +43,8 @@ $string['additionalconditions:description'] = "You can link to your PDF. For loc
  <a href='https://docs.moodle.org/402/en/Multi-language_content_filter' target='_blank'>Moodle multi-language filters</a>.";
 $string['additonalcashiersection'] = 'Add text for cashier section';
 $string['additonalcashiersection:description'] = 'Add HTML shortcodes or items to buy for the cashier shopping tab. The value has to contain at least one valid shortcode, e.g. [allbookingoptions search=1 sort=1 filter=1 all=1] or [courselist]. Otherwise the default is shown at the cashier\'s desk, together with a warning.';
+$string['additonalcashiersection:filterdisabled'] = 'The plugin "Shortcodes" (filter_shortcodes) is installed, but not enabled. The setting "local_shopping_cart | additonalcashiersection" needs it to show the list of the items that can be sold here.';
+$string['additonalcashiersection:filterenable'] = '<a href="{$a}">Set the filter "Shortcodes" to "On" in "Manage filters"</a>.';
 $string['additonalcashiersection:invalid'] = 'The setting "local_shopping_cart | additonalcashiersection" contains no valid shortcode, so the default <code>{$a->default}</code> is shown instead. Please <a href="{$a->url}">change the value of the setting</a>.';
 $string['additonalcashiersection:nofilter'] = 'The plugin "Shortcodes" (filter_shortcodes) is not installed. The setting "local_shopping_cart | additonalcashiersection" needs it to show the list of the items that can be sold here.';
 $string['additonalcashiersection:nofilterinstall'] = '<a href="{$a}" target="_blank" rel="noopener noreferrer">Install the plugin filter_shortcodes</a>.';
