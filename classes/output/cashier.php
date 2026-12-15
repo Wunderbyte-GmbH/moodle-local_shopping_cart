@@ -57,10 +57,14 @@ class cashier implements renderable, templatable {
             $cartstore = cartstore::instance($userid);
             $data = $cartstore->get_data();
             $data['buyforuserid'] = $userid;
-            $user = core_user::get_user($userid, 'id, lastname, firstname, email');
+            // All fields of the user: fullname() needs every name field (e.g. the alternate name),
+            // as the site setting "Full name format" decides which of them are shown.
+            $user = core_user::get_user($userid);
             $data['userid'] = $user->id;
             $data['userlastname'] = $user->lastname;
             $data['userfirstname'] = $user->firstname;
+            // The heading of the title line of the cashier's desk (cashier.mustache).
+            $data['name'] = fullname($user);
             $data['useremail'] = $user->email;
 
             // The cart items should have the supplementary discount flag, to add the discount button.

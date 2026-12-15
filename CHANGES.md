@@ -1,3 +1,6 @@
+* Bugfix: Cashier's desk (cashier.php): the blue title line shows the name of the selected user above the e-mail address. It only showed the e-mail address: the heading used a value that was never filled, so it stayed empty. The name follows the site setting "Full name format".
+* Test: Cashier's desk: the data of the page contains the full name of the selected user and the template shows it as heading above the e-mail address (cashier_title_test).
+
 ## Version 2.2.3 (2026120900)
 * Improvement: The callback allowed_to_cancel of the service provider interface also receives the buyer (userid) and the purchase identifier of a history record, so a plugin can decide for exactly this purchase; a user can buy the same item more than once. Both are 0 when the item is not a history record. Providers with the old two parameters keep working, because PHP ignores the extra arguments. Needed by mod_booking, where a client must not cancel a slot purchase with a locked slot. (Wunderbyte-GmbH/moodle-mod_booking#1686)
 * Improvement: The shortcodes name the cashier capability to the helper of local_wunderbyte_table that reads the id of another user from the url, so only cashiers can open the cart or the history of another user through the url parameter.
