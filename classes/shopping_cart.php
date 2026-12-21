@@ -1557,6 +1557,17 @@ class shopping_cart {
             ];
         }
 
+        // A payment plugin may block it, e.g. while the payment is disputed at the bank (#2651).
+        $history = $DB->get_record('local_shopping_cart_history', ['id' => $historyid], 'id, identifier');
+        $blocked = $history ? hook\purchase_cancellable::blocked_reason($history) : null;
+        if ($blocked !== null) {
+            return [
+                'success' => 0,
+                'error' => $blocked,
+                'credit' => 0,
+            ];
+        }
+
         // Sometimes, we don't want a callback to the compoonent.
         if ($applytocomponent == 1) {
             // Which purchase is being cancelled: the component may hold several for the same item
@@ -1785,9 +1796,13 @@ class shopping_cart {
             'area' => $area,
             'itemid' => $itemid,
             'paymentstatus' => LOCAL_SHOPPING_CART_PAYMENT_SUCCESS,
-        ], 'id', 'id, userid');
+        ], 'id', 'id, userid, identifier');
         $cancelled = 0;
         foreach ($rows as $row) {
+            // A disputed payment is paid back by the bank, not here (#2651).
+            if (hook\purchase_cancellable::blocked_reason($row) !== null) {
+                continue;
+            }
             $result = shopping_cart_history::cancel_purchase($itemid, (int)$row->userid, $componentname, $area, (int)$row->id);
             if (empty($result[0])) {
                 continue;

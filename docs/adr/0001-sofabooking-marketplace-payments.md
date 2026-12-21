@@ -537,7 +537,10 @@ status is derived, not stored.
   the same row is repeated in the next run; refused → row deleted, `attempts` + 1, admins are told at the third time.
 - Due date = creation + `debtdays` (default 30), fixed at creation. Sales block when overdue debts exceed
   `debtthreshold` (default 50 EUR). The contact person is reminded 7 days before (task `remind_debts`, daily).
-- Confirmed by automated tests with simulated Stripe answers only; sandbox test open.
+- Sandbox 2026-12-14: a manual debt of 30.00 was reversed from a sale of 100.00 and the rest paid out (62.19). A debt
+  from an external refund is covered by automated tests only.
+- Stripe makes the transfer after `checkout.session.completed`; a missing `transferid` is read from the charge when it
+  is needed (`transfer_reverser::transferid()`).
 
 ### 6.10 local_stripeconnect tables
 
@@ -924,6 +927,36 @@ stateDiagram-v2
    refund adapter checks the payment row first and refuses with a clear message; the cancellation is blocked until
    the dispute is closed.
 
+As implemented (#2651, 2026-12-15), with the ticket's later decisions replacing points 2 and 4:
+
+- **Reclaim:** `local_marketplace\local\dispute_service::opened()` (observer of `dispute_created`) stores a row in
+  `local_marketplace_dispute` and sets the payment's pending or released Express settlements to `disputed`; payouts
+  skip them. Reclaim = Σ max(0, share) of these settlements, capped by what the transfer still holds
+  (`transfer_reverser::transfer_left()`); the rest becomes a debt with source `reversal_failed`. Inquiries
+  (`warning_needs_response`) only hold the sale: no reclaim, no contest, no fee.
+- **Contest:** the provider decides. `disputes.php?courseid=…` takes evidence files (file area `disputeevidence`),
+  a note and a mandatory tick confirming the contest fee, until Stripe's `evidence_details.due_by` minus 3 days.
+  Admins get "contest requested" (message `disputeadmin`) and submit the evidence in the Stripe Dashboard. No
+  reaction = accepted; Stripe closes it as lost. No appeals.
+- **Fees:** taken from Stripe (`dispute_closed` carries `fee` = Σ `balance_transactions[].fee`, never below 0).
+  Setting `disputefeerecharge` (default on, pending legal counsel, #2658): on, the fees Stripe keeps become the
+  provider's debt (won: dispute fee, source `dispute_fee`; lost: dispute fee + contest fee). Off, the platform bears
+  them. `disputecontestfee` (20.00) is only the amount shown at the tick.
+- **Won:** `retransfer()` (POST /v1/transfers to the account) returns what was reclaimed plus what was collected on
+  the `reversal_failed` debt; that debt is waived ("Anfechtung gewonnen"); settlements `pending` with `dispute_won`
+  entries.
+- **Lost:** settlements `refunded`; debt `dispute_lost` = Σ max(0, unrefunded − plan part of the commission − share)
+  + fees, i.e. the provider bears the payment as in a full refund under the plan (#2650).
+- **Idempotency and retries:** reclaim key `marketplace-dispute-<id>-reclaim` (an uncertain answer keeps it),
+  return key `marketplace-dispute-<id>-return-<attempts>` (raised only on a refusal). `release_payouts` calls
+  `dispute_service::retry()` before paying out; admins are alerted after 3 failed attempts.
+- **Cancellation:** new hook `local_shopping_cart\hook\purchase_cancellable`, answered by local_stripeconnect: while
+  the payment is `disputed`, `cancel_purchase()` refuses with a clear message and option cancellation skips the
+  buyer (the bank pays them back). A lost dispute leaves the payment `disputed`, so it cannot be refunded twice.
+- Provider and admins are notified on open, contest request, close and failure (`dispute_notifier`). Covered by
+  `local/marketplace/tests/local/dispute_test.php` (before/after payout × won/lost, partial and refused reversal,
+  retries, fees off, inquiry, contest, deadline, cancellation). Not tested in the Stripe sandbox yet.
+
 **Own PayPal:** nothing on our side.
 
 ### 7.5 canceluntil change and option cancellation
@@ -1012,7 +1045,7 @@ item names ("Yoga Basics + 2 more", fees only if nothing else is in the cart). P
 the payment row keep the full price; discounts go through the provider's cart coupons. An e.U. was created as company,
 so Stripe asked for managers and owners; an e.U. is a sole proprietorship, which Stripe registers as individual. The
 choice now reads "Individual or sole proprietorship (e.g. e.U.)" / "Company or association", and the provider form
-refuses "company" when legal name or form names an e.U. Payout not tested yet (after #2650).
+refuses "company" when legal name or form names an e.U. Payout confirmed on 2026-12-14, see 6.9.
 
 **Refunds in settlements as implemented (#2650 part 1+2, 2026-12-11):** local_marketplace observes `item_refunded`
 and records on the sale's settlement an entry `refund` (−amount reversed from the transfer, from
