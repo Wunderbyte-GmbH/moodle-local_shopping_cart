@@ -101,7 +101,8 @@ if ($hassiteconfig) {
                 0
             )
         );
-        $settings->hide_if('local_shopping_cart/requireitemaccount', 'local_shopping_cart/allowchooseaccount', 'notchecked');
+        // No hide_if() here: admin/category.php prints the dependencies before the page header, which
+        // puts the page into quirks mode and stops the editor of the settings below (the description names the dependency).
     }
 
     // Currency dropdown.
