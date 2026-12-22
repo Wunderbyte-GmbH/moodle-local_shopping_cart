@@ -27,7 +27,6 @@ declare(strict_types=1);
 
 namespace local_shopping_cart\hook;
 
-
 /**
  * Tests for fixed_item_paymentaccount, validate_item_paymentaccount, seller_display_name and booking_fee_allowed.
  * @covers \local_shopping_cart\hook\fixed_item_paymentaccount
