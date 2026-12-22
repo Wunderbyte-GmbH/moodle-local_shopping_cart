@@ -19,7 +19,6 @@ namespace local_shopping_cart\local;
 use local_shopping_cart\event\item_refunded;
 use local_shopping_cart\event\refund_required;
 use local_shopping_cart\hook\gateway_refund;
-use PHPUnit\Framework\Attributes\CoversClass;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -33,10 +32,10 @@ require_once($CFG->dirroot . '/local/shopping_cart/lib.php');
  * @category   test
  * @copyright  2026 Wunderbyte GmbH
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers \local_shopping_cart\local\refund_manager
+ * @covers \local_shopping_cart\hook\gateway_refund
+ * @covers \local_shopping_cart\event\item_refunded
  */
-#[CoversClass(refund_manager::class)]
-#[CoversClass(gateway_refund::class)]
-#[CoversClass(item_refunded::class)]
 final class refund_manager_test extends \advanced_testcase {
     /** @var int Cart identifier of the purchase. */
     private const IDENTIFIER = 5001;

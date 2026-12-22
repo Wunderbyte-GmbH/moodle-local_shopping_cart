@@ -27,15 +27,14 @@ declare(strict_types=1);
 
 namespace local_shopping_cart\hook;
 
-use PHPUnit\Framework\Attributes\CoversClass;
 
 /**
  * Tests for fixed_item_paymentaccount, validate_item_paymentaccount, seller_display_name and booking_fee_allowed.
+ * @covers \local_shopping_cart\hook\fixed_item_paymentaccount
+ * @covers \local_shopping_cart\hook\validate_item_paymentaccount
+ * @covers \local_shopping_cart\hook\seller_display_name
+ * @covers \local_shopping_cart\hook\booking_fee_allowed
  */
-#[CoversClass(fixed_item_paymentaccount::class)]
-#[CoversClass(validate_item_paymentaccount::class)]
-#[CoversClass(seller_display_name::class)]
-#[CoversClass(booking_fee_allowed::class)]
 final class seller_hooks_test extends \advanced_testcase {
     /**
      * Without a callback no payment account is fixed; a callback sets one.

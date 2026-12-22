@@ -32,7 +32,6 @@ use local_shopping_cart\external\add_item_to_cart;
 use local_shopping_cart\external\confirm_cash_payment;
 use local_shopping_cart\external\get_history_item;
 use local_shopping_cart\local\cartstore;
-use PHPUnit\Framework\Attributes\CoversClass;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -41,10 +40,10 @@ require_once($CFG->dirroot . '/local/shopping_cart/lib.php');
 
 /**
  * With disablecredits no code path creates credits; money to be paid back is reported instead.
+ * @covers \local_shopping_cart\shopping_cart_credits
+ * @covers \local_shopping_cart\shopping_cart
+ * @covers \local_shopping_cart\event\refund_required
  */
-#[CoversClass(shopping_cart_credits::class)]
-#[CoversClass(shopping_cart::class)]
-#[CoversClass(event\refund_required::class)]
 final class disable_credits_test extends \advanced_testcase {
     /**
      * Resets the database after each test.

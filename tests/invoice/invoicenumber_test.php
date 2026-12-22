@@ -28,13 +28,12 @@ declare(strict_types=1);
 namespace local_shopping_cart\invoice;
 
 use local_shopping_cart\hook\invoice_number_sequence;
-use PHPUnit\Framework\Attributes\CoversClass;
 
 /**
  * Tests for invoicenumber.
+ * @covers \local_shopping_cart\invoice\invoicenumber
+ * @covers \local_shopping_cart\hook\invoice_number_sequence
  */
-#[CoversClass(invoicenumber::class)]
-#[CoversClass(invoice_number_sequence::class)]
 final class invoicenumber_test extends \advanced_testcase {
     /**
      * Resets the database after each test.

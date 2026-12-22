@@ -31,7 +31,6 @@ use local_shopping_cart\hook\seller_tax_profile;
 use local_shopping_cart\invoice\seller_placeholders;
 use local_shopping_cart\local\cartstore;
 use local_shopping_cart\local\seller_tax;
-use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 defined('MOODLE_INTERNAL') || die();
@@ -41,11 +40,11 @@ require_once($CFG->dirroot . '/local/shopping_cart/lib.php');
 
 /**
  * Tax categories: A = course on site, E = online service, G = other service.
+ * @covers \local_shopping_cart\local\seller_tax
+ * @covers \local_shopping_cart\hook\seller_tax_profile
+ * @covers \local_shopping_cart\local\pricemodifier\modifiers\taxes
+ * @covers \local_shopping_cart\invoice\seller_placeholders
  */
-#[CoversClass(seller_tax::class)]
-#[CoversClass(seller_tax_profile::class)]
-#[CoversClass(local\pricemodifier\modifiers\taxes::class)]
-#[CoversClass(seller_placeholders::class)]
 final class seller_tax_test extends \advanced_testcase {
     /** @var string Rates per country in percent. */
     private const RATES = "AT A:20 E:20 G:20\nDE A:19 E:19 G:19\nFR A:20 E:20 G:20\nCH A:8.1 E:8.1 G:8.1\n"
@@ -108,6 +107,7 @@ final class seller_tax_test extends \advanced_testcase {
      * @param float $rate
      * @param bool $zerorated
      * @param string $reason
+     * @dataProvider rate_provider
      */
     #[DataProvider('rate_provider')]
     public function test_rate(

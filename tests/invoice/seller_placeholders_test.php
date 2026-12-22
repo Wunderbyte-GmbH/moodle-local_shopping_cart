@@ -28,13 +28,12 @@ declare(strict_types=1);
 namespace local_shopping_cart\invoice;
 
 use local_shopping_cart\hook\seller_legal_data;
-use PHPUnit\Framework\Attributes\CoversClass;
 
 /**
  * Tests for seller_placeholders.
+ * @covers \local_shopping_cart\invoice\seller_placeholders
+ * @covers \local_shopping_cart\hook\seller_legal_data
  */
-#[CoversClass(seller_placeholders::class)]
-#[CoversClass(seller_legal_data::class)]
 final class seller_placeholders_test extends \advanced_testcase {
     /** @var string Template using all seller placeholders. */
     private const TEMPLATE = '[[seller_logo]]|[[seller_name]]|[[seller_address]]|[[seller_vatid]]|[[seller_vatnote]]|'

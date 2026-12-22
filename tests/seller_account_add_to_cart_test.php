@@ -31,7 +31,6 @@ use local_shopping_cart\hook\booking_fee_allowed;
 use local_shopping_cart\hook\seller_display_name;
 use local_shopping_cart\hook\validate_item_paymentaccount;
 use local_shopping_cart\local\cartstore;
-use PHPUnit\Framework\Attributes\CoversClass;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -40,11 +39,11 @@ require_once($CFG->dirroot . '/local/shopping_cart/lib.php');
 
 /**
  * Tests for the seller checks of shopping_cart::add_item_to_cart().
+ * @covers \local_shopping_cart\shopping_cart
+ * @covers \local_shopping_cart\local\cartstore
+ * @covers \local_shopping_cart\shopping_cart_bookingfee
+ * @covers \local_shopping_cart\event\checkout_completed
  */
-#[CoversClass(shopping_cart::class)]
-#[CoversClass(local\cartstore::class)]
-#[CoversClass(shopping_cart_bookingfee::class)]
-#[CoversClass(event\checkout_completed::class)]
 final class seller_account_add_to_cart_test extends \advanced_testcase {
     /** @var int Buyer. */
     private int $userid;

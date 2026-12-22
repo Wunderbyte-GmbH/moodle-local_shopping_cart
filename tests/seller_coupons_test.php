@@ -32,7 +32,6 @@ use local_shopping_cart\hook\context_costcenter;
 use local_shopping_cart\local\cartstore;
 use local_shopping_cart\local\coupon;
 use local_shopping_cart\local\seller_account;
-use PHPUnit\Framework\Attributes\CoversClass;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -44,12 +43,12 @@ require_once($CFG->libdir . '/formslib.php');
  * Coupons of a seller only discount the seller's items; codes are unique per seller.
  *
  * Mock items in area option: 6 = CostCenter1 (10.00), 7 = CostCenter2 (20.30), 8 = CostCenter2 (13.80).
+ * @covers \local_shopping_cart\local\coupon
+ * @covers \local_shopping_cart\local\pricemodifier\modifiers\coupon
+ * @covers \local_shopping_cart\form\addedit_coupon
+ * @covers \local_shopping_cart\local\seller_account
+ * @covers \local_shopping_cart\shopping_cart_handler
  */
-#[CoversClass(coupon::class)]
-#[CoversClass(local\pricemodifier\modifiers\coupon::class)]
-#[CoversClass(addedit_coupon::class)]
-#[CoversClass(seller_account::class)]
-#[CoversClass(shopping_cart_handler::class)]
 final class seller_coupons_test extends \advanced_testcase {
     /** @var int Buyer. */
     private int $userid;

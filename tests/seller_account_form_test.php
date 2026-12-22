@@ -29,7 +29,6 @@ namespace local_shopping_cart;
 
 use local_shopping_cart\hook\fixed_item_paymentaccount;
 use local_shopping_cart\local\seller_account;
-use PHPUnit\Framework\Attributes\CoversClass;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -38,8 +37,8 @@ require_once($CFG->libdir . '/formslib.php');
 
 /**
  * Tests for the payment account handling of shopping_cart_handler.
+ * @covers \local_shopping_cart\shopping_cart_handler
  */
-#[CoversClass(shopping_cart_handler::class)]
 final class seller_account_form_test extends \advanced_testcase {
     /** @var \stdClass Course of the provider. */
     private \stdClass $course;
