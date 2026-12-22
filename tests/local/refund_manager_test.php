@@ -15,6 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace local_shopping_cart\local;
+
 use local_shopping_cart\event\item_refunded;
 use local_shopping_cart\event\refund_required;
 use local_shopping_cart\hook\gateway_refund;

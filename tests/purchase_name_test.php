@@ -90,6 +90,9 @@ final class purchase_name_test extends \advanced_testcase {
      * Stripe asks through its hook and gets the name of the cart charged for the identifier.
      */
     public function test_stripe_hook_names_the_cart(): void {
+        if (!class_exists(stripe_purchase_description::class)) {
+            $this->markTestSkipped('The Stripe gateway (paygw_stripe) with the purchase_description hook is not installed.');
+        }
         $user = $this->getDataGenerator()->create_user();
         $this->setUser($user);
         $account = $this->getDataGenerator()->get_plugin_generator('core_payment')->create_payment_account(['name' => 'Stripe']);
@@ -111,6 +114,9 @@ final class purchase_name_test extends \advanced_testcase {
      * Other components and unknown carts get no answer.
      */
     public function test_stripe_hook_ignores_others(): void {
+        if (!class_exists(stripe_purchase_description::class)) {
+            $this->markTestSkipped('The Stripe gateway (paygw_stripe) with the purchase_description hook is not installed.');
+        }
         $this->setUser($this->getDataGenerator()->create_user());
         $other = new stripe_purchase_description('mod_example', 'main', 1);
         purchase_name::stripe_purchase_description($other);
