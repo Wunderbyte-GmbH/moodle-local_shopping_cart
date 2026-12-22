@@ -30,7 +30,6 @@ namespace local_shopping_cart;
 use local_shopping_cart\hook\fixed_item_costcenter;
 use local_shopping_cart\local\cartstore;
 use local_shopping_cart\local\seller_account;
-use PHPUnit\Framework\Attributes\CoversClass;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -39,10 +38,10 @@ require_once($CFG->dirroot . '/local/shopping_cart/lib.php');
 
 /**
  * Tests for the hook fixed_item_costcenter when adding items to the cart.
+ * @covers \local_shopping_cart\shopping_cart
+ * @covers \local_shopping_cart\local\seller_account
+ * @covers \local_shopping_cart\hook\fixed_item_costcenter
  */
-#[CoversClass(shopping_cart::class)]
-#[CoversClass(seller_account::class)]
-#[CoversClass(fixed_item_costcenter::class)]
 final class fixed_costcenter_test extends \advanced_testcase {
     /** @var int Buyer. */
     private int $userid;

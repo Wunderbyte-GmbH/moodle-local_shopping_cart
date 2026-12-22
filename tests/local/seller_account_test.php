@@ -31,12 +31,11 @@ use local_shopping_cart\hook\booking_fee_allowed;
 use local_shopping_cart\hook\fixed_item_paymentaccount;
 use local_shopping_cart\hook\seller_display_name;
 use local_shopping_cart\hook\validate_item_paymentaccount;
-use PHPUnit\Framework\Attributes\CoversClass;
 
 /**
  * Tests for seller_account.
+ * @covers \local_shopping_cart\local\seller_account
  */
-#[CoversClass(seller_account::class)]
 final class seller_account_test extends \advanced_testcase {
     /**
      * Resets the database after each test.
