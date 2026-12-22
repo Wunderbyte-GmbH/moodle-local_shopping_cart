@@ -62,6 +62,6 @@ Feature: As admin I configure shopping cart to use various settings. As teacher 
     And I visit "/admin/tool/behat/index.php"
     And I set the field "component" to "behat_local_shopping_cart"
     And I press "Filter"
-    And I should see "Sets up mocked VAT responses using JSON.Example usage" in the ".steps-definitions .step" "css_element"
+    And I should see "Sets up mocked VAT responses using JSON." in the ".steps-definitions .step" "css_element"
     ## Recommended admin pages
     And I log out
