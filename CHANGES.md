@@ -1,3 +1,4 @@
+* Test: The new PHPUnit test upgrade_schema_test compares db/install.xml with db/upgrade.php: every table and every field that is not part of the last release (the git tag with the highest plugin version) has to appear in an upgrade step that is not part of that release either. A table that is only added to install.xml exists on new installations, but not on upgraded sites. The check against the release needs the git tags and is skipped without them.
 * Test: The upgrade from version 2.2.3 is tested (upgrade_marketplace_steps_test). The test puts the tables back to the state of 2.2.3, runs the upgrade steps 2026122200, 2026122201 and 2026122202 and compares the result with db/install.xml: tables, fields and indexes have to be the same as on a new installation. A second case runs the steps on a site that already has the new tables and fields, as sites that used a development version do.
 
 ## Version 2.3.0 (2026122202)
