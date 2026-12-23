@@ -1030,7 +1030,7 @@ function xmldb_local_shopping_cart_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026092200, 'local', 'shopping_cart');
     }
 
-    // The three steps below belong to the marketplace payments (Wunderbyte-GmbH/Wunderbyte-GmbH#2627). They were
+    // The three steps below belong to the marketplace payments. They were
     // developed as 2026120201, 2026120202 and 2026120900, i.e. not above the released 2.2.3 (2026120900), so a
     // site on 2.2.3 would have skipped them. All of them check what exists and are safe to run twice.
     if ($oldversion < 2026122200) {
@@ -1085,11 +1085,6 @@ function xmldb_local_shopping_cart_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026122201, 'local', 'shopping_cart');
     }
 
-    // For further information please read {@link https://docs.moodle.org/dev/Upgrade_API}.
-    //
-    // You will also have to create the db/install.xml file by using the XMLDB Editor.
-    // Documentation for the XMLDB Editor can be found at {@link https://docs.moodle.org/dev/XMLDB_editor}.
-
     if ($oldversion < 2026122202) {
         // Refunds through the payment gateway while credits are disabled (#2637).
         $table = new xmldb_table('local_shopping_cart_ledger');
@@ -1112,6 +1107,11 @@ function xmldb_local_shopping_cart_upgrade($oldversion) {
         // Shopping_cart savepoint reached.
         upgrade_plugin_savepoint(true, 2026122202, 'local', 'shopping_cart');
     }
+
+    // For further information please read {@link https://docs.moodle.org/dev/Upgrade_API}.
+    //
+    // You will also have to create the db/install.xml file by using the XMLDB Editor.
+    // Documentation for the XMLDB Editor can be found at {@link https://docs.moodle.org/dev/XMLDB_editor}.
 
     return true;
 }
