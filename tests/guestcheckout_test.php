@@ -144,6 +144,37 @@ final class guestcheckout_test extends advanced_testcase {
     }
 
     /**
+     * The site setting "Allow extended characters in usernames" decides which characters stay in the username.
+     *
+     * @return void
+     */
+    public function test_convert_guest_respects_extended_username_characters(): void {
+        global $DB;
+
+        $sink = $this->redirectEmails();
+
+        // Allowed: the characters of the address stay, only capital letters are lowered.
+        set_config('extendedusernamechars', 1);
+        $allowed = $this->make_pending_guest();
+        $this->assertTrue(guestcheckout::convert_guest_to_real_user($allowed, 'Anna', 'Muster', 'Anna.Muster+Shop@Example.com'));
+        $this->assertSame(
+            'checkout_anna.muster+shop@example.com',
+            $DB->get_field('user', 'username', ['id' => $allowed], MUST_EXIST)
+        );
+
+        // Not allowed: everything but a-z, 0-9, dash, underscore, period and at sign is removed.
+        set_config('extendedusernamechars', 0);
+        $strict = $this->make_pending_guest();
+        $this->assertTrue(guestcheckout::convert_guest_to_real_user($strict, 'Anna', 'Meier', 'Anna.Meier+Shop@Example.com'));
+        $this->assertSame(
+            'checkout_anna.meiershop@example.com',
+            $DB->get_field('user', 'username', ['id' => $strict], MUST_EXIST)
+        );
+
+        $sink->close();
+    }
+
+    /**
      * A regular (non-guest) user cannot be converted.
      *
      * @return void
