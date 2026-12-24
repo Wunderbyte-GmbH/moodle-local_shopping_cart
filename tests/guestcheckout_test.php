@@ -117,6 +117,33 @@ final class guestcheckout_test extends advanced_testcase {
     }
 
     /**
+     * An e-mail address with capital letters or a plus sign is kept as it is; only the username is cleaned.
+     *
+     * @return void
+     */
+    public function test_convert_guest_with_address_not_valid_as_username(): void {
+        global $DB;
+
+        $sink = $this->redirectEmails();
+
+        $first = $this->make_pending_guest();
+        $this->assertTrue(guestcheckout::convert_guest_to_real_user($first, 'Anna', 'Muster', 'Anna.Muster+Shop@Example.com'));
+        $user = $DB->get_record('user', ['id' => $first], '*', MUST_EXIST);
+        $this->assertSame('Anna.Muster+Shop@Example.com', $user->email);
+        $this->assertSame('checkout_anna.mustershop@example.com', $user->username);
+
+        // A second address that cleans to the same username gets a unique one.
+        $second = $this->make_pending_guest();
+        $this->assertTrue(guestcheckout::convert_guest_to_real_user($second, 'Anna', 'Muster', 'anna.muster+shop@example.com'));
+        $other = $DB->get_record('user', ['id' => $second], '*', MUST_EXIST);
+        $this->assertSame('anna.muster+shop@example.com', $other->email);
+        $this->assertNotSame($user->username, $other->username);
+        $this->assertStringStartsWith('checkout_', $other->username);
+
+        $sink->close();
+    }
+
+    /**
      * A regular (non-guest) user cannot be converted.
      *
      * @return void
