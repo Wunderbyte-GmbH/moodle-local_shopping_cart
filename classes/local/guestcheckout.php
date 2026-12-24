@@ -464,10 +464,13 @@ class guestcheckout {
         $user->email        = $email;
         $user->auth         = 'manual';
         $user->timemodified = time();
-        $user->username     = 'checkout_' . $email; // Deterministic & human-readable.
+        // Deterministic & human-readable, but a username is stricter than an e-mail address: lower case
+        // only and, without extendedusernamechars, no characters such as "+". Unchanged, an address like
+        // Anna.Muster@example.com or anna+shop@example.com made the update fail.
+        $user->username = \core_user::clean_field(\core_text::strtolower('checkout_' . $email), 'username');
 
-        // Ensure the new username is available; if not, keep a unique one.
-        if ($DB->record_exists('user', ['username' => $user->username])) {
+        // Ensure the new username is usable and available; if not, keep a unique one.
+        if ($user->username === 'checkout_' || $DB->record_exists('user', ['username' => $user->username])) {
             $user->username = 'checkout_' . md5($email . time());
         }
 
