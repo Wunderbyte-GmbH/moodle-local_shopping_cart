@@ -70,6 +70,15 @@ final class seller_terms_test extends \advanced_testcase {
     }
 
     /**
+     * Forgets the carts, which outlive a test.
+     */
+    protected function tearDown(): void {
+        parent::tearDown();
+        cartstore::reset();
+        \cache_helper::purge_by_definition('local_shopping_cart', 'cacheshopping');
+    }
+
+    /**
      * Submits the terms step.
      *
      * @param array $data
@@ -131,6 +140,29 @@ final class seller_terms_test extends \advanced_testcase {
         $this->assertArrayNotHasKey('termsandconditions', $cache['steps'] ?? []);
         $this->assertFalse($cache['checkout_validation']);
         $this->assertSame('anna:2', $cache['sellerterms']);
+    }
+
+    /**
+     * The button names the obligation to pay when the cart has terms of a seller and a price.
+     */
+    public function test_button_label(): void {
+        global $OUTPUT;
+        $userid = (int)$this->user->id;
+        $label = function (float $price) use ($userid, $OUTPUT): string {
+            $data = ['userid' => $userid, 'price' => $price] + cartstore::instance($userid)->get_localized_data();
+            $overview = (new checkout_manager($data, []))->render_overview();
+            return $OUTPUT->render_from_template('local_shopping_cart/checkout_payment_checkout', $data + $overview);
+        };
+        $order = get_string('orderwithobligationtopay', 'local_shopping_cart');
+        $usual = get_string('sendpaymentbutton', 'local_shopping_cart');
+        $this->assertStringContainsString($order, $label(10));
+        $this->submit(['acceptsellerterms' => 1]);
+        $this->assertStringContainsString($order, $label(10));
+        $this->assertStringNotContainsString($order, $label(0));
+
+        $this->reference = '';
+        $this->assertStringNotContainsString($order, $label(10));
+        $this->assertStringContainsString($usual, $label(10));
     }
 
     /**
