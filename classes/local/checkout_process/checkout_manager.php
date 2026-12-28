@@ -27,6 +27,7 @@ namespace local_shopping_cart\local\checkout_process;
 
 use cache;
 use Exception;
+use local_shopping_cart\local\seller_terms;
 
 /**
  * Class checkout
@@ -79,7 +80,10 @@ class checkout_manager {
         $this->cartstoredata = $data;
         $this->identifier = $data['userid'];
         $this->controlparameter = $controlparameter;
-        $this->managercache = self::get_cache($data['userid']);
+        $this->managercache = seller_terms::sync_checkout_cache(
+            self::get_cache($data['userid']) ?: [],
+            (int)$data['userid']
+        );
         $this->itemlist = self::get_itemlist_preprocess();
         self::apply_voluntarily_vat_toggle();
         self::set_body_mandatory_count();

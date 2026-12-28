@@ -852,3 +852,9 @@ div.shopping-cart-items-container div.item-description {
 .sc-embed-badge-total {
     font-size: .9em;
 }
+
+/* Terms of the seller in the checkout: the checkbox below stays within reach. */
+.local_shopping_cart-sellerterms-text {
+    max-height: 20rem;
+    overflow-wrap: anywhere;
+}

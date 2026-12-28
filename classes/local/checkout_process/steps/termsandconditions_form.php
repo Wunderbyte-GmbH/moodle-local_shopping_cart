@@ -26,6 +26,7 @@ namespace local_shopping_cart\local\checkout_process\steps;
 
 use local_shopping_cart\local\checkout_process\checkout_step_form;
 use local_shopping_cart\local\checkout_process\items\termsandconditions;
+use local_shopping_cart\local\seller_terms;
 use stdClass;
 
 /**
@@ -89,6 +90,17 @@ class termsandconditions_form extends checkout_step_form {
                     . '</div>'
             );
             $mform->addElement('advcheckbox', $fieldname, '', $labels[$fieldname]);
+        }
+
+        $sellerterms = termsandconditions::get_seller_terms();
+        if ($sellerterms) {
+            global $OUTPUT;
+            $mform->addElement('html', $OUTPUT->render_from_template('local_shopping_cart/seller_terms', $sellerterms));
+            $mform->addElement('advcheckbox', seller_terms::FIELD, '', termsandconditions::get_seller_terms_label($sellerterms));
+            // The text shown here. If another one applies when the form is sent, the tick does not count.
+            $mform->addElement('hidden', 'sellertermsreference', $sellerterms['reference']);
+            $mform->setType('sellertermsreference', PARAM_RAW);
+            $mform->setConstant('sellertermsreference', $sellerterms['reference']);
         }
     }
 

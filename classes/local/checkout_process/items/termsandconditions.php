@@ -28,6 +28,7 @@ namespace local_shopping_cart\local\checkout_process\items;
 use local_shopping_cart\local\cartstore;
 use local_shopping_cart\local\checkout_process\checkout_base_item;
 use local_shopping_cart\local\checkout_process\checkout_mode;
+use local_shopping_cart\local\seller_terms;
 
 /**
  * Class checkout
@@ -58,7 +59,29 @@ class termsandconditions extends checkout_base_item {
         ) {
             return true;
         }
-        return false;
+        return self::get_seller_terms() !== null;
+    }
+
+    /**
+     * Terms of the seller of the cart of the current user, or null.
+     *
+     * @return array|null Keys reference, sellername, html, url.
+     */
+    public static function get_seller_terms(): ?array {
+        global $USER;
+        return seller_terms::for_user((int)($USER->id ?? 0));
+    }
+
+    /**
+     * Label of the checkbox for the terms of the seller.
+     *
+     * @param array $terms
+     * @return string
+     */
+    public static function get_seller_terms_label(array $terms): string {
+        return $terms['sellername'] === ''
+            ? get_string('confirmterms', 'local_shopping_cart')
+            : get_string('confirmsellerterms', 'local_shopping_cart', s($terms['sellername']));
     }
 
     /**
@@ -90,6 +113,11 @@ class termsandconditions extends checkout_base_item {
         foreach (self::get_active_conditions() as $fieldname => $conditions) {
             $data[$fieldname === 'accepttermsandconditions' ? 'termsandconditions' : 'additionalconditions']
                 = $conditions;
+        }
+
+        $sellerterms = self::get_seller_terms();
+        if ($sellerterms) {
+            $data['sellerterms'] = $sellerterms + ['label' => self::get_seller_terms_label($sellerterms)];
         }
 
         $template = $PAGE->get_renderer('local_shopping_cart')
@@ -185,6 +213,11 @@ class termsandconditions extends checkout_base_item {
             $stepdata[$fieldname] = !empty($data[$fieldname]);
             $valid = $valid && $stepdata[$fieldname];
         }
+        $sellerterms = self::get_seller_terms();
+        if ($sellerterms) {
+            $stepdata += seller_terms::step_data($sellerterms, $data);
+            $valid = $valid && $stepdata[seller_terms::FIELD];
+        }
         return [
             'data' => $stepdata,
             'mandatory' => self::is_mandatory(),
@@ -242,6 +275,14 @@ class termsandconditions extends checkout_base_item {
             if ($secondstring != ($firststring ?? '')) {
                 $requiredfields[] = $secondstring;
             }
+        }
+        $sellerterms = self::get_seller_terms();
+        if ($sellerterms) {
+            $requiredfields[] = get_string(
+                'completeshoppingcartprecheckout',
+                'local_shopping_cart',
+                self::get_seller_terms_label($sellerterms)
+            );
         }
         if (empty($requiredfields)) {
             return '';

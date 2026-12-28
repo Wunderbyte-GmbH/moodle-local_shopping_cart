@@ -57,6 +57,7 @@ use local_shopping_cart\local\cart_coupon_manager;
 use local_shopping_cart\local\cartstore;
 use local_shopping_cart\invoice\invoicenumber;
 use local_shopping_cart\local\seller_account;
+use local_shopping_cart\local\seller_terms;
 use local_shopping_cart\payment\service_provider;
 use moodle_url;
 use stdClass;
@@ -992,6 +993,17 @@ class shopping_cart {
                     'status' => 0,
                     'error' => get_string('nopermission', 'local_shopping_cart'),
                     'credit' => (float)$data['remainingcredit'] ?? 0.0,
+                    'identifier' => $identifier,
+                ];
+            }
+            if (
+                $paymenttype === LOCAL_SHOPPING_CART_PAYMENT_METHOD_CREDITS
+                && seller_terms::is_acceptance_missing($data['items'] ?? [], $userid)
+            ) {
+                return [
+                    'status' => 0,
+                    'error' => get_string('error:sellertermsnotaccepted', 'local_shopping_cart'),
+                    'credit' => (float)($data['remainingcredit'] ?? 0),
                     'identifier' => $identifier,
                 ];
             }

@@ -178,6 +178,27 @@
         </div>
         {{/additionalconditions}}
 
+        {{#sellerterms}}
+        <div class="mb-4">
+            {{> local_shopping_cart/seller_terms }}
+            <div class="mt-2 ms-4">
+                <input
+                    class="form-check-input"
+                    id="acceptsellerterms"
+                    name="acceptsellerterms"
+                    type="checkbox"
+                    value=""
+                    {{#acceptsellerterms}}
+                        checked
+                    {{/acceptsellerterms}}
+                    data-shopping-cart-process-data="true"
+                    required
+                >
+                <label class="form-check-label" for="acceptsellerterms">{{{label}}}</label>
+            </div>
+        </div>
+        {{/sellerterms}}
+
     </div>
 </div>
 
