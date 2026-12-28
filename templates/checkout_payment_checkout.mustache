@@ -77,7 +77,8 @@
                 data-skip-webservice="true"
                 {{#termsandconditions}} disabled {{/termsandconditions}}
             >
-                {{#str}} sendpaymentbutton, local_shopping_cart {{/str}}
+                {{#checkout_manager_body.buttons.orderwithobligation}}{{#str}} orderwithobligationtopay, local_shopping_cart {{/str}}{{/checkout_manager_body.buttons.orderwithobligation}}
+                {{^checkout_manager_body.buttons.orderwithobligation}}{{#str}} sendpaymentbutton, local_shopping_cart {{/str}}{{/checkout_manager_body.buttons.orderwithobligation}}
             </button>
         {{/isguestuser}}
     </div>
@@ -96,7 +97,8 @@
                     hidden
                 {{/checkout_manager_body.buttons.hide_disabled_checkout_button}}
             >
-                {{#str}} sendpaymentbutton, local_shopping_cart {{/str}}
+                {{#checkout_manager_body.buttons.orderwithobligation}}{{#str}} orderwithobligationtopay, local_shopping_cart {{/str}}{{/checkout_manager_body.buttons.orderwithobligation}}
+                {{^checkout_manager_body.buttons.orderwithobligation}}{{#str}} sendpaymentbutton, local_shopping_cart {{/str}}{{/checkout_manager_body.buttons.orderwithobligation}}
             </button>
             <br>
         {{/isguestuser}}

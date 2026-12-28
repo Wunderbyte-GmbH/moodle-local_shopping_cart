@@ -647,6 +647,7 @@ $string['onlywithvatnrnumber_desc'] = "Only allow booking if a valid VAT number 
 $string['optioncancelled'] = 'Booking option cancelled';
 $string['orderdetails'] = 'Order details';
 $string['orderid'] = 'OrderID';
+$string['orderwithobligationtopay'] = 'Order with obligation to pay';
 $string['owncountrycode'] = "Country of own company";
 $string['owncountrycode_desc'] = "Choose the country where your own company is located.";
 $string['owncountrytax'] = 'Use own tax template';

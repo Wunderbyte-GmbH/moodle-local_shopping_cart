@@ -646,6 +646,7 @@ $string['onlywithvatnrnumber_desc'] = "Buchen nur erlauben, wenn eine gültige U
 $string['optioncancelled'] = 'Buchungsoption storniert';
 $string['orderdetails'] = 'Bestellübersicht';
 $string['orderid'] = 'OrderID';
+$string['orderwithobligationtopay'] = 'Zahlungspflichtig bestellen';
 $string['owncountrycode'] = "Land der eigenen Firma";
 $string['owncountrycode_desc'] = "Land, in welchem die eigene Firma ansässig ist.";
 $string['owncountrytax'] = 'Verwende eigene Steuervorlage';

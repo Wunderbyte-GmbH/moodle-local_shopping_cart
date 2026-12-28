@@ -261,6 +261,9 @@ class checkout_manager {
             $checkoutmanagerbody['buttons']['checkout_button'] =
                 self::render_checkout_button();
         }
+        // The buyer orders from a seller with this button, so it has to say that the order costs money.
+        $checkoutmanagerbody['buttons']['orderwithobligation'] = !empty($this->managercache['sellerterms'])
+            && (float)($this->cartstoredata['price'] ?? 0) > 0;
         if (
             !get_config('local_shopping_cart', 'showdisabledcheckoutbutton') &&
             !$checkoutmanagerbody['buttons']['checkout_button']
