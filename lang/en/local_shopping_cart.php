@@ -287,6 +287,7 @@ $string['confirmpaidbackbody'] =
  'Do you really want to confirm that you have paid back the user her credit? This will set her credit to 0.';
 $string['confirmpaidbacktitle'] = 'Confirm Payback';
 $string['confirmpayment'] = 'Confirm payment';
+$string['confirmsellerterms'] = 'I accept the terms and conditions of {$a}';
 $string['confirmterms'] = "I accept the terms and conditions";
 $string['confirmvatnumbervoluntarily'] = 'Confirm';
 $string['confirmzeropricecheckout'] = 'Confirm';
@@ -458,6 +459,7 @@ $string['error:paymentaccountsdonotmatch'] = 'You already have an item with a di
 You have to buy this item separately!';
 $string['error:paymentaccountsdonotmatchseller'] = 'Your cart contains offers from {$a}. Please check out first or empty the cart.';
 $string['error:paymentaccounttitle'] = 'Different payment account';
+$string['error:sellertermsnotaccepted'] = 'Please accept the terms and conditions of the seller before you pay.';
 $string['error:useonlyonefield'] = 'Can you use only one of these fields at the time';
 $string['errorcopyingfiles'] = 'Error copying files';
 $string['errorcreatingdirectory'] = 'Error creating directory';
@@ -893,6 +895,8 @@ $string['se'] = "Sweden";
 $string['searchforitem'] = 'Search for item...';
 $string['selectuser'] = 'Select a user...';
 $string['selectuserfirst'] = 'Select user first';
+$string['sellerterms:open'] = 'Open on a separate page';
+$string['sellerterms:read'] = 'Read the terms and conditions of {$a}';
 $string['sendpaymentbutton'] = 'Checkout';
 $string['serviceperiod'] = 'Service period';
 $string['serviceperiodend'] = 'End of service period';

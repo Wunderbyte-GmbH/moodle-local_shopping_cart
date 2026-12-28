@@ -27,6 +27,7 @@ namespace local_shopping_cart;
 use html_writer;
 use local_shopping_cart\local\checkout_process\checkout_manager;
 use local_shopping_cart\local\reservations;
+use local_shopping_cart\local\seller_terms;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -382,6 +383,7 @@ class shopping_cart_history {
                 $data->timecreated = $now;
                 $data->usecredit = shopping_cart_credits::use_credit_fallback(null, $data->userid);
                 if ($id = $DB->insert_record('local_shopping_cart_history', $data)) {
+                    seller_terms::report_acceptance((int)$data->identifier, (int)$data->userid);
                     // From now on this user has a purchase history, see cartstore::has_history().
                     cartstore::set_has_history((int) $data->userid);
                     // We also need to insert the record into the ledger table.
@@ -1058,6 +1060,10 @@ class shopping_cart_history {
 
         // This should, in every case, only happen once.
         if (isset($shoppingcart['identifier']) && !isset($shoppingcart['storedinhistory'])) {
+            // The button is only switched on after the tick; this is the check that counts.
+            if (seller_terms::is_acceptance_missing($shoppingcart['items'] ?? [], (int)($shoppingcart['userid'] ?? 0))) {
+                throw new moodle_exception('error:sellertermsnotaccepted', 'local_shopping_cart');
+            }
             self::write_to_db((object)$shoppingcart);
             // Here we are before checkout.
             $expirationtime = shopping_cart::get_expirationtime();
